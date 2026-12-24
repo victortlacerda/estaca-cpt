@@ -1,20 +1,20 @@
 {
- "nome": "Exemplo hélice contínua",
+ "nome": "Escavada, LCPC, com atrito negativo",
  "obra": "",
  "autor": "",
- "metodo": "EN 1997-2",
+ "metodo": "LCPC",
  "K": null,
  "estaca": {
   "secao": "circular",
-  "tipo": "helice",
+  "tipo": "escavada",
   "material": "concreto",
-  "d": 0.5,
-  "L": 14,
-  "v": 0.5,
+  "d": 0.8,
+  "L": 16,
+  "v": 0,
   "E": 25,
   "alfa_p": null
  },
- "h": 1.0,
+ "h": 0,
  "cpt_antes": true,
  "na": 3.0,
  "cpts": [
@@ -1157,7 +1157,7 @@
    "tipo": "argila",
    "gamma": 16,
    "gamma_sat": 17,
-   "phi": 20,
+   "phi": 22,
    "ocr": 1
   },
   {
@@ -1180,8 +1180,8 @@
   }
  ],
  "carga": {
-  "Fsd": 700,
-  "Fs": 500
+  "Fsd": 900,
+  "Fs": 700
  },
  "verificacao": {
   "tipo": "FS",
@@ -1189,6 +1189,10 @@
  },
  "w_adm": 25,
  "negativo": {
-  "usar": false
+  "usar": true,
+  "nsf": 5,
+  "psf": 6,
+  "q": 10,
+  "c_desl": null
  }
 }

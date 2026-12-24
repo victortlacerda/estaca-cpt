@@ -118,7 +118,7 @@ class Tela:
     def janela(self, espera=8, titulo=None):
         t0 = time.time()
         while time.time() - t0 < espera:
-            for w in self.g.app.windows():
+            for w in self.g.janelas():
                 try:
                     if w.is_visible() and w.handle != self.g.main.handle and w.class_name() != "TApplication" and (titulo is None or titulo in w.window_text()):
                         return w

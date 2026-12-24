@@ -1,3 +1,9 @@
 __pycache__/
 resultados/
 testes_geo5/saida*/
+testes_geo5/sessoes/
+testes_geo5/saida*/
+testes_geo5/*.log
+testes_geo5/sessao.txt
+testes_geo5/ui/
+testes_geo5/mapa/

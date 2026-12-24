@@ -52,6 +52,19 @@ def tensao_efetiva(c, z):
     return s
 
 
+def reduzir(c, cpt):
+    """Ensaio feito no terreno original e escavação até o terreno acabado: qc cai com o alívio de tensão, χ = (σz − σd + σCPT)/σz."""
+    if c["h"] <= 0:
+        return cpt
+    sd, s0 = tensao_efetiva(c, c["h"]), tensao_efetiva(c, max(0.0, cpt["curva"].z[0]))
+
+    def chi(z):
+        s = tensao_efetiva(c, max(0.0, z))
+        return min(1.0, max(0.0, (s - sd + s0) / s)) if s > 0 else 0.0
+    f = [chi(z) for z in cpt["curva"].z]
+    return {**cpt, "curva": cone.Curva(cpt["curva"].z, [a * b for a, b in zip(cpt["curva"].v, f)]), "atrito": cpt["atrito"], "chi": cone.Curva(cpt["curva"].z, f)}
+
+
 def fatias(c, topo, base, passo):
     """Fatias do fuste entre topo e base, quebradas nas leituras do ensaio e nas camadas."""
     marcas = {topo, base} | {k["z_base"] for k in c["camadas"] if topo < k["z_base"] < base}
@@ -216,10 +229,11 @@ def calcular(c):
     zt, zb = c["h"], c["h"] + e["L"]
     ens = []
     for cp in c["cpts"]:
+        cp = reduzir(c, cp)
         pb = ponta(c, cp, g, zb)
         fu = fuste(c, cp, g, zt, zb)
         fim = cp["pontos"][-1][0] + cp["dh"]
-        ens.append({"nome": cp["nome"], "ponta": pb, "fuste": fu, "camadas": por_camada(fu["fatias"], c["metodo"] == "Schmertmann"), "Rb": pb["R"], "Rs": fu["R"], "R": pb["R"] + fu["R"],
+        ens.append({"nome": cp["nome"], "curva": cp["curva"], "chi": cp["chi"](zb) if "chi" in cp else None, "ponta": pb, "fuste": fu, "camadas": por_camada(fu["fatias"], c["metodo"] == "Schmertmann"), "Rb": pb["R"], "Rs": fu["R"], "R": pb["R"] + fu["R"],
                     "curto": zb + 4 * g["Deq"] > fim + 1e-6 and c["metodo"] != "LCPC" or zb + 1.5 * g["Deq"] > fim + 1e-6, "fim": fim})
     n = len(ens)
     media = {k: sum(x[k] for x in ens) / n for k in ("Rb", "Rs", "R")}

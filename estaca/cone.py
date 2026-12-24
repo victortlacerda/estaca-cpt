@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from bisect import bisect_right
 
+import numpy as np
+
 
 class Curva:
     """Poligonal z → valor; fora do ensaio devolve o valor da leitura mais próxima."""
@@ -35,11 +37,6 @@ def _malha(a, b, passo):
     return [a + (b - a) * i / n for i in range(n + 1)]
 
 
-def _media(vs):
-    """Média pela regra dos trapézios em malha uniforme."""
-    return vs[0] if len(vs) == 1 else (sum(vs) - (vs[0] + vs[-1]) / 2) / (len(vs) - 1)
-
-
 def koppejan(qc, zb, D, n=100, acima=None, limite_iii=None):
     """EN 1997-2 (D.7) e NEN 6743: qc,I e qc,II na zona de 0,7D a 4D abaixo da ponta, qc,III em 8D acima.
 
@@ -53,27 +50,24 @@ def koppejan(qc, zb, D, n=100, acima=None, limite_iii=None):
     qu = [qc(z) for z in zu]
     if limite_iii is not None:
         qu = [min(v, limite_iii) for v in qu]
-    melhor, soma = None, 0.0
-    for k in range(1, len(zs)):
-        soma += (q[k - 1] + q[k]) / 2
-        if k < round(0.7 * n):
-            continue
-        qi = soma / k
-        m, env = q[k], [q[k]]
-        for j in range(k - 1, -1, -1):          # de d_crit para cima, só vale o menor valor já encontrado
-            m = min(m, q[j])
-            env.append(m)
-        qii = _media(env)
-        e3 = []
-        for v in qu:                             # começa no menor valor de qc,II e segue acima da ponta
-            m = min(m, v)
-            e3.append(m)
-        qiii = _media(e3)
+    q = np.array(q)
+    acum = np.concatenate(([0.0], np.cumsum((q[1:] + q[:-1]) / 2)))
+    qac = np.minimum.accumulate(np.array(qu))    # menor valor da ponta para cima
+
+    def media(v):
+        return float(v[0]) if len(v) == 1 else float((v.sum() - (v[0] + v[-1]) / 2) / (len(v) - 1))
+    melhor = None
+    for k in range(round(0.7 * n), len(zs)):
+        qi = float(acum[k] / k)
+        env = np.minimum.accumulate(q[k::-1])    # de d_crit até a ponta só vale o menor valor já encontrado
+        e3 = np.minimum(env[-1], qac)            # começa no menor valor de qc,II e segue acima da ponta
+        qii, qiii = media(env), media(e3)
         p = 0.5 * ((qi + qii) / 2 + qiii)
-        if melhor is None or p < melhor["media"] - 1e-12:
-            melhor = {"qI": qi, "qII": qii, "qIII": qiii, "media": p, "dcrit": zs[k] - zb, "z_acima": zu[-1],
-                      "env_baixo": list(zip(zs[k::-1], env)), "env_cima": list(zip(zu, e3))}
-    return melhor
+        if melhor is None or p < melhor[0] - 1e-12:
+            melhor = (p, k, qi, qii, qiii, env, e3)
+    p, k, qi, qii, qiii, env, e3 = melhor
+    return {"qI": qi, "qII": qii, "qIII": qiii, "media": p, "dcrit": zs[k] - zb, "z_acima": zu[-1],
+            "env_baixo": list(zip(zs[k::-1], env.tolist())), "env_cima": list(zip(zu, e3.tolist()))}
 
 
 def lcpc(qc, zb, D, n=200):

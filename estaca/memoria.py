@@ -149,9 +149,11 @@ def documento(c, r, figs, geo=None, comp=None):
     # ---------------------------------------------------------------- capacidade
     d.h(1, "Capacidade de carga")
     d.p(f"Método {METODO[c['metodo']]}. Cada ensaio dá uma resistência; a verificação reúne os ensaios no fim.")
-    if r.get("reducao"):
-        d.p(r["reducao"])
     x = min(r["ensaios"], key=lambda k: k["Rb"])
+    if x["chi"] is not None:
+        d.p("Os ensaios foram feitos no terreno original e a obra escava até o terreno acabado. O alívio de tensão reduz o qc em cada leitura:")
+        d.eq(r"q_{c,red}=\chi\,q_c\qquad\chi=\frac{\sigma_z-\sigma_d+\sigma_{CPT}}{\sigma_z}\qquad 0\leq\chi\leq 1")
+        d.p(f"σz é a tensão geostática original na profundidade da leitura, σd, a do nível do terreno acabado e σCPT, a da primeira leitura. Na ponta, χ = {br(x['chi'], 3)}. Os valores de qc daqui em diante já estão reduzidos.")
     _ponta(d, c, r, x, figs)
     _fuste(d, c, r, x, figs)
     if r["neg"]:

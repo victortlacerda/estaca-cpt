@@ -100,12 +100,12 @@ def perfil(c, r, arq):
 def zona_ponta(c, r, arq):
     """qc perto da ponta com os trechos e o envoltório usados na média, para o ensaio de menor ponta."""
     x = min(r["ensaios"], key=lambda q: q["Rb"])
-    k, p, zb, D = next(q for q in c["cpts"] if q["nome"] == x["nome"]), x["ponta"], r["zb"], r["geo"]["Deq"]
+    p, zb, D = x["ponta"], r["zb"], r["geo"]["Deq"]
     fig, ax = plt.subplots(figsize=(4.6, 4.8))
     a, b = (p["de"] - D, p["ate"] + D) if "qeq" in p else (min(p["z_acima"], zb - 8 * D) - D, zb + 4.6 * D)
     a = max(0.0, a)
     zs = np.linspace(a, b, 500)
-    ax.plot([k["curva"](z) for z in zs], zs, color=CORES[0], lw=1.4, label=f"$q_c$ de {x['nome']}")
+    ax.plot([x["curva"](z) for z in zs], zs, color=CORES[0], lw=1.4, label=f"$q_c$ de {x['nome']}")
     if "qeq" in p:
         ax.axhspan(p["de"], p["ate"], color="#f2a600", alpha=.16, lw=0, label="zona de ±1,5D")
         for f in (.7, 1.3):

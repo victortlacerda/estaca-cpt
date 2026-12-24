@@ -42,7 +42,7 @@ def croqui(c, r):
     e = c["estaca"]
     W, H, xs, xe, xq0, xq1 = 640, 560, 70, 370, 400, 625          # solo de xs a xe; ensaios de xq0 a xq1
     zf, topo = fundo(c, r), min(0.0, r["zt"] - e["v"])
-    y0 = 58
+    y0 = 72
     k = (H - y0 - 12) / (zf - topo)
 
     def Y(z):
@@ -94,8 +94,8 @@ def croqui(c, r):
     cotas.append({"campo": "estaca.d" if e["d"] else "estaca.a", "x": cx - 62, "y": 13, "rot": "d" if e["d"] else "a", "un": "m"})
     xl = cx - max(lb, lf) * f / 2 - 26
     cota_v(xl, r["zt"], r["zb"], "estaca.L", "l", chamada=cx - lb * f / 2)
-    cotas.append({"campo": "estaca.v", "x": cx - 62, "y": 34, "rot": "v", "un": "m"})
-    cotas.append({"campo": "h", "x": cx + 62, "y": 34, "rot": "h", "un": "m"})
+    cotas.append({"campo": "estaca.v", "x": cx - 62, "y": 42, "rot": "v", "un": "m"})
+    cotas.append({"campo": "h", "x": cx + 62, "y": 42, "rot": "h", "un": "m"})
     if c["nsf"]:
         for z, t in ((c["nsf"], "NSF"), (c["psf"], "PSF")):
             linha(cx - 40, Y(z), cx + 60, Y(z), "#ec4647", 1.4)
@@ -107,7 +107,7 @@ def croqui(c, r):
 
     def X(q):
         return xq0 + min(q, qm) / qm * (xq1 - xq0)
-    s.append(f'<text x="{(xq0 + xq1) / 2}" y="{y0 - 20}" text-anchor="middle" fill="#666">qc (MPa)</text>')
+    s.append(f'<text x="{(xq0 + xq1) / 2}" y="{y0 - 22}" text-anchor="middle" fill="#666">qc (MPa)</text>')
     for i in range(round(qm / ps) + 1):
         linha(X(i * ps), y0, X(i * ps), H - 12, "#e2e2e2")
         s.append(f'<text x="{X(i * ps):.1f}" y="{y0 - 6}" text-anchor="middle" fill="#666">{br(i * ps, 0 if ps >= 1 else 1)}</text>')

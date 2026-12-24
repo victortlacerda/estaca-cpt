@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estaca a partir de CPT · GEO5</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <div><h1>Estaca a partir de ensaio CPT</h1><p>Cálculo manual e conferência no GEO5 2024 (Pile CPT)</p></div>
+  <div class="acoes"><label>Exemplo <select id="exemplo"></select></label>
+    <button id="abrir">Abrir caso</button><button id="salvar">Salvar caso</button><input type="file" id="arquivo" accept=".json" hidden></div>
+</header>
+<main>
+<section id="entrada">
+  <nav id="abas">
+    <button data-aba="estaca" class="ativa">Estaca</button><button data-aba="cpt">Ensaios CPT</button><button data-aba="solo">Solo e água</button>
+    <button data-aba="config">Configurações</button><button data-aba="calcular">Calcular</button>
+  </nav>
+
+  <div class="aba" id="aba-estaca">
+    <h2>Identificação <small>Project</small></h2>
+    <div class="campos">
+      <div class="campo largo"><label for="f_nome">Nome do caso</label><input id="f_nome" type="text"></div>
+      <div class="campo largo"><label for="f_obra">Obra</label><input id="f_obra" type="text"></div>
+      <div class="campo largo"><label for="f_autor">Responsável</label><input id="f_autor" type="text"></div>
+    </div>
+    <h2>Seção da estaca <small>Geometry · Pile cross-section</small></h2>
+    <div id="secoes" class="figuras"></div><p id="secao-nome" class="escolhida"></p>
+    <div class="campos">
+      <div class="campo largo"><label for="f_estaca.tipo">Tipo de estaca (Type of pile)</label><select id="f_estaca.tipo"></select><span class="dica">Define αp, αs e a curva de recalque.</span></div>
+      <div class="campo"><label for="f_estaca.material">Material (Pile material)</label><select id="f_estaca.material"></select></div>
+      <div class="campo"><label for="f_estaca.E">E: módulo de elasticidade (GPa)</label><input id="f_estaca.E" type="number" step="any"><span class="dica">Usado no encurtamento elástico da estaca.</span></div>
+      <div class="campo" data-se="circular circular_alargada"><label for="f_estaca.d">d: diâmetro (m)</label><input id="f_estaca.d" type="number" step="any"></div>
+      <div class="campo" data-se="retangular retangular_alargada"><label for="f_estaca.a">a: largura (m)</label><input id="f_estaca.a" type="number" step="any"></div>
+      <div class="campo" data-se="retangular retangular_alargada"><label for="f_estaca.b">b: altura da seção (m)</label><input id="f_estaca.b" type="number" step="any"></div>
+      <div class="campo" data-se="circular_alargada"><label for="f_estaca.db">Diâmetro da base alargada (m)</label><input id="f_estaca.db" type="number" step="any"></div>
+      <div class="campo" data-se="retangular_alargada"><label for="f_estaca.ab">Largura da base alargada (m)</label><input id="f_estaca.ab" type="number" step="any"></div>
+      <div class="campo" data-se="retangular_alargada"><label for="f_estaca.bb">Altura da seção da base alargada (m)</label><input id="f_estaca.bb" type="number" step="any"></div>
+      <div class="campo" data-se="circular_alargada retangular_alargada"><label for="f_estaca.hb">Comprimento do trecho alargado (m)</label><input id="f_estaca.hb" type="number" step="any"></div>
+    </div>
+    <h2>Posição <small>Geometry</small></h2>
+    <div class="campos">
+      <div class="campo"><label for="f_estaca.L">l: comprimento no solo (m)</label><input id="f_estaca.L" type="number" step="any"><span class="dica">Pile length in soil: do terreno acabado até a ponta.</span></div>
+      <div class="campo"><label for="f_estaca.v">v: cabeça acima do terreno acabado (m)</label><input id="f_estaca.v" type="number" step="any"><span class="dica">Pile head offset.</span></div>
+      <div class="campo"><label for="f_h">h: terreno acabado (m)</label><input id="f_h" type="number" step="any"><span class="dica">Finish ground: profundidade abaixo do terreno em que o ensaio foi feito.</span></div>
+      <div class="campo"><label for="f_estaca.alfa_p">αp: coeficiente da ponta</label><input id="f_estaca.alfa_p" type="number" step="any" placeholder="calculado"><span class="dica">Vazio: valor do método para o tipo de estaca (calculate).</span></div>
+    </div>
+    <h2>Carga <small>Construction · single pile</small></h2>
+    <div class="campos">
+      <div class="campo"><label for="f_carga.Fsd">Fs,d: carga de projeto (kN)</label><input id="f_carga.Fsd" type="number" step="any"><span class="dica">Design load: usada na capacidade de carga.</span></div>
+      <div class="campo"><label for="f_carga.Fs">Fs: carga de serviço (kN)</label><input id="f_carga.Fs" type="number" step="any"><span class="dica">Service load: usada no recalque.</span></div>
+      <div class="campo"><label for="f_cpt_antes">Ensaios feitos (CPTs are executed)</label><select id="f_cpt_antes"><option value="true">antes da execução da estaca</option><option value="false">depois da execução da estaca</option></select><span class="dica">Na hélice contínua, o ensaio feito antes limita qc,III a 2 MPa (EN 1997-2 e NEN 6743).</span></div>
+    </div>
+  </div>
+
+  <div class="aba" id="aba-cpt" hidden>
+    <h2>Ensaios <small>CPT</small></h2>
+    <p class="dica">Uma leitura por linha: profundidade (m), qc (MPa) e atrito lateral fs (kPa). Cole a tabela ou carregue um arquivo .txt, .csv ou .gef. O fs é obrigatório só no método de Schmertmann.</p>
+    <div id="cpts"></div><button id="mais-cpt">+ ensaio</button>
+  </div>
+
+  <div class="aba" id="aba-solo" hidden>
+    <h2>Camadas <small>Profile, Soils, Assign</small></h2>
+    <p class="dica">De cima para baixo, a partir do terreno do ensaio. A última camada continua para baixo.</p>
+    <div class="rolar"><table id="camadas"><thead><tr><th>Nome</th><th>espessura (m)</th><th>Tipo de solo</th><th>γ (kN/m³)</th><th>γ<sub>sat</sub> (kN/m³)</th><th>φ (°)</th><th>OCR</th><th>αs</th><th></th></tr></thead><tbody></tbody></table></div>
+    <button id="mais-camada">+ camada</button>
+    <p class="dica">αs vazio: valor do método para o solo e o tipo de estaca. OCR reduz a ponta em solo granular quando passa de 2. φ só entra no atrito negativo.</p>
+    <h2>Água <small>GWT</small></h2>
+    <div class="campos"><div class="campo"><label for="f_na">Nível d'água, abaixo do terreno do ensaio (m)</label><input id="f_na" type="number" step="any"><span class="dica">Vazio: sem água.</span></div></div>
+    <h2>Atrito negativo <small>NSF</small></h2>
+    <div class="campos">
+      <div class="campo"><label for="f_negativo.usar">Considerar (Consider negative skin friction)</label><select id="f_negativo.usar"><option value="false">não</option><option value="true">sim</option></select></div>
+      <div class="campo" data-neg><label for="f_negativo.nsf">NSF: fim da zona de atrito negativo (m)</label><input id="f_negativo.nsf" type="number" step="any"></div>
+      <div class="campo" data-neg><label for="f_negativo.psf">PSF: início do atrito positivo (m)</label><input id="f_negativo.psf" type="number" step="any"></div>
+      <div class="campo" data-neg><label for="f_negativo.q">F: sobrecarga no terreno (kPa)</label><input id="f_negativo.q" type="number" step="any"></div>
+      <div class="campo" data-neg><label for="f_negativo.c_desl">Slip layer: coesão da camada deslizante (kPa)</label><input id="f_negativo.c_desl" type="number" step="any"><span class="dica">Vazio: sem camada. Betume 10, bentonita 20, material sintético 50.</span></div>
+    </div>
+  </div>
+
+  <div class="aba" id="aba-config" hidden>
+    <h2>Método de análise <small>Settings · Pile CPT · Analysis type</small></h2>
+    <div class="campos">
+      <div class="campo largo"><label for="f_metodo">Método</label><select id="f_metodo"><option>EN 1997-2</option><option>NEN 6743</option><option value="LCPC">LCPC (Bustamante)</option><option>Schmertmann</option></select><span class="dica" id="dica-metodo"></span></div>
+      <div class="campo" id="campo-K"><label for="f_K">K: correlação do atrito lateral</label><input id="f_K" type="number" step="any"><span class="dica">Razão entre o atrito da estaca e o da luva do cone, em solo granular. O gráfico da ajuda dá K em função de D/b.</span></div>
+    </div>
+    <h2>Verificação <small>Verification methodology</small></h2>
+    <div class="campos">
+      <div class="campo largo"><label for="f_verificacao.tipo">Metodologia</label><select id="f_verificacao.tipo"><option value="FS">fator de segurança (Safety factors, ASD)</option><option value="LS">estados limites (Limit states, LSD)</option><option value="EN">EN 1997-2, com ξ3 e ξ4</option></select></div>
+      <div class="campo" data-v="FS"><label for="f_verificacao.FS">SFb: fator de segurança</label><input id="f_verificacao.FS" type="number" step="any"><span class="dica">NBR 6122: 2,0 sem prova de carga.</span></div>
+      <div class="campo" data-v="LS EN"><label for="f_verificacao.gama_b">γb: ponta</label><input id="f_verificacao.gama_b" type="number" step="any"></div>
+      <div class="campo" data-v="LS EN"><label for="f_verificacao.gama_s">γs: fuste</label><input id="f_verificacao.gama_s" type="number" step="any"></div>
+      <div class="campo" data-v="EN"><label for="f_verificacao.gama_cal">γcal: incerteza do modelo</label><input id="f_verificacao.gama_cal" type="number" step="any"></div>
+      <div class="campo" data-v="EN"><label for="f_verificacao.xi_modo">ξ3 e ξ4</label><select id="f_verificacao.xi_modo"><option value="padrao">pelo número de ensaios (standard)</option><option value="informado">informados (input)</option></select></div>
+      <div class="campo" data-v="EN" data-xi><label for="f_verificacao.xi3">ξ3</label><input id="f_verificacao.xi3" type="number" step="any"></div>
+      <div class="campo" data-v="EN" data-xi><label for="f_verificacao.xi4">ξ4</label><input id="f_verificacao.xi4" type="number" step="any"></div>
+      <div class="campo" data-v="EN"><label for="f_verificacao.rigida">Estrutura rígida</label><select id="f_verificacao.rigida"><option value="false">não</option><option value="true">sim, divide ξ por 1,1</option></select></div>
+      <div class="campo"><label for="f_w_adm">Recalque admissível (mm)</label><input id="f_w_adm" type="number" step="any"><span class="dica">Vazio: calcula o recalque sem verificar. O GEO5 também não verifica.</span></div>
+    </div>
+  </div>
+
+  <div class="aba" id="aba-calcular" hidden>
+    <h2>Calcular</h2>
+    <button id="so-memoria" class="principal">Cálculo manual e memória</button>
+    <p class="dica">Não abre o GEO5.</p>
+    <button id="com-geo5" class="principal">Cálculo manual, GEO5 e memória</button>
+    <p class="dica">Abre o GEO5 no seu computador, preenche o Pile CPT, calcula e compara. Não use o teclado nem o mouse enquanto o GEO5 trabalha.</p>
+    <p id="msg-rodar"></p><div id="arquivos"></div><div id="comparacao"></div><pre id="log" hidden></pre>
+  </div>
+</section>
+
+<section id="painel">
+  <p id="erro" class="erro" hidden></p>
+  <div class="vista"><div class="vista-topo"><b>Perfil</b><span class="dica">digite as medidas em verde direto no desenho</span></div><div id="secao"></div></div>
+  <div class="vista"><div class="vista-topo"><b>Vista 3D</b><span class="dica">arraste para girar, roda para aproximar</span></div><canvas id="v3d"></canvas></div>
+  <div class="vista"><div class="vista-topo"><b>Resultado do cálculo manual</b><span id="veredito"></span></div><div id="resultado"></div></div>
+  <div class="vista"><div class="vista-topo"><b>Curva carga-recalque</b><span class="dica">passe o mouse para ler os valores</span></div><div id="curva"></div></div>
+</section>
+</main>
+<script src="cotas.js"></script><script src="vista3d.js"></script><script src="app.js"></script>
+</body>
+</html>

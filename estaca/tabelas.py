@@ -1,0 +1,81 @@
+"""Tabelas e gráficos da ajuda do GEO5 (Pile CPT). Fontes: EN 1997-2 (D.7), NEN 6743, Bustamante e Gianeselli (LCPC),
+Schmertmann (FHWA-TS-78-209) e Tomlinson (1994)."""
+from __future__ import annotations
+
+# id: (nome no GEO5, nome em português, αs areia NEN 6743, αs areia EN 1997-2, αp, LCPC tipo do fuste, LCPC ponta, curva de recalque)
+ESTACAS = {
+    "pre_cravada": ("prefabricated driven", "Pré-moldada cravada", 0.010, 0.010, 1.0, "A", "cravada", 1),
+    "aco_cravada": ("steel driven", "Metálica cravada", 0.010, 0.010, 1.0, "B", "cravada", 1),
+    "franki": ("Franki pile", "Franki", 0.014, 0.012, 1.0, "B", "cravada", 1),
+    "madeira": ("driven wooden", "Madeira cravada", 0.012, 0.012, 1.0, "B", "cravada", 1),
+    "vibrada": ("vibrating", "Vibrada", 0.012, 0.012, 1.0, "B", "cravada", 1),
+    "parafuso_moldada": ("cast in place screw", "Parafuso moldada no local (ômega)", 0.009, 0.009, 0.9, "A", "escavada", 1),
+    "parafuso_pre": ("prefabricated screw", "Parafuso pré-fabricada", 0.009, 0.009, 0.8, "A", "escavada", 1),
+    "parafuso_moldada_inj": ("cast in place screw with additional grouting", "Parafuso moldada com injeção", 0.006, 0.006, 0.9, "A", "escavada", 1),
+    "parafuso_pre_inj": ("prefabricated screw with additional grouting", "Parafuso pré-fabricada com injeção", 0.006, 0.006, 0.8, "A", "escavada", 1),
+    "tubo_aco": ("steel tubular", "Tubular de aço", 0.0075, 0.0075, 1.0, "B", "cravada", 1),
+    "helice": ("Continuous Flight Auger (CFA)", "Hélice contínua", 0.006, 0.006, 0.8, "A", "escavada", 2),
+    "escavada": ("bored, uncased or stabilized with bentonite", "Escavada, sem revestimento ou com lama", 0.006, 0.006, 0.5, "A", "escavada", 3),
+    "escavada_revestida": ("bored with steel casing", "Escavada com camisa de aço", 0.005, 0.005, 0.5, "B", "escavada", 3),
+}
+SOLOS = {"areia": ("sand", "Areia"), "areia_grossa": ("coarse-grained sand", "Areia grossa"), "cascalho": ("gravel", "Cascalho"),
+         "silte": ("silt", "Silte"), "argila": ("clay", "Argila"), "turfa": ("peat", "Turfa")}
+GRANULARES = ("areia", "areia_grossa", "cascalho")
+REDUCAO = {"areia": 1.0, "areia_grossa": 0.75, "cascalho": 0.5}
+
+XI = {1: (1.40, 1.40), 2: (1.35, 1.27), 3: (1.33, 1.23), 4: (1.31, 1.20), 5: (1.29, 1.15), 7: (1.27, 1.12), 10: (1.25, 1.08)}
+
+
+def interp(tab, x):
+    if x <= tab[0][0]:
+        return tab[0][1]
+    for (a, u), (b, v) in zip(tab, tab[1:]):
+        if x <= b:
+            return u + (v - u) * (x - a) / (b - a)
+    return tab[-1][1]
+
+
+def xi(n):
+    """ξ3 e ξ4 pelo número de ensaios (EN 1997-1, tabela A.10); entre os valores da tabela vale o do número menor."""
+    return XI[max(k for k in XI if k <= n)]
+
+
+FORMA_S = [(0, 1.0), (0.5, 0.87), (1, 0.80), (1.5, 0.755), (2, 0.72), (3, 0.68), (4, 0.665), (5, 0.655), (6, 0.645), (7, 0.63)]
+
+# recalque da ponta em % de Deq (base) e em mm (fuste) para F/Fmáx de 0 a 100 %; lidos dos gráficos da NEN 6743 na ajuda do GEO5
+_PB = (0, 10, 20, 30, 40, 50, 60, 70, 80, 85, 90, 95, 100)
+BASE = {1: (0, 0, .04, .24, .66, 1.15, 1.9, 2.88, 4.29, 5.2, 6.4, 8.0, 10), 2: (0, .04, .4, .97, 1.73, 2.83, 4.29, 6.2, 8.85, 10.6, 12.8, 15.7, 20),
+        3: (0, .44, 1.19, 2.12, 3.23, 4.6, 6.28, 8.3, 10.97, 12.6, 14.5, 16.9, 20)}
+FUSTE = {1: (0, 0, .06, .31, .64, 1.15, 1.92, 2.92, 4.34, 5.2, 6.4, 7.9, 10), 2: (0, .59, 1.42, 2.35, 3.5, 4.78, 6.37, 8.36, 10.9, 12.5, 14.4, 17.2, 25)}
+FUSTE[3] = FUSTE[2]
+BASE = {k: list(zip(_PB, v)) for k, v in BASE.items()}
+FUSTE = {k: list(zip(_PB, v)) for k, v in FUSTE.items()}
+
+
+def alfa_s(metodo, estaca, solo, qc, prof_rel):
+    """αs de uma leitura (qc em MPa). prof_rel: profundidade em diâmetros. Devolve (αs, teto em kPa ou None)."""
+    if solo == "turfa":
+        return 0.0, None
+    e = ESTACAS[estaca]
+    if metodo in ("EN 1997-2", "NEN 6743"):
+        if solo in GRANULARES:
+            return (e[3] if metodo == "EN 1997-2" else e[2]) * REDUCAO[solo], None
+        if metodo == "EN 1997-2":
+            return (0.025 if solo == "silte" else 0.030 if qc > 3 else 0.020), None
+        return (0.035 if qc > 1 else 0.0 if prof_rel < 5 else 0.025 if prof_rel < 20 else 0.035), None
+    a = e[5] == "A"
+    if solo in GRANULARES:
+        return (0.010 if a else 0.008, 35.0) if qc < 5 else (0.010 if a else 0.005, 80.0) if qc < 12 else (0.007 if a else 0.005, 120.0)
+    return (0.033, 15.0) if qc < 1 else (0.025 if a else 0.011, 35.0) if qc < 5 else (0.017 if a else 0.008, 35.0)
+
+
+def alfa_p_lcpc(estaca, solo, qc):
+    crav = ESTACAS[estaca][6] == "cravada"
+    if solo in GRANULARES:
+        return (0.50 if crav else 0.40) if qc < 12 else (0.40 if crav else 0.30)
+    return (0.50 if crav else 0.04) if qc < 1 else (0.45 if crav else 0.35) if qc < 5 else (0.55 if crav else 0.45)
+
+
+# Tomlinson: razão entre o atrito da estaca e o da luva (fs em kPa)
+TOMLINSON = {"aco": [(0, 1.27), (25, 1.0), (50, .70), (75, .48), (100, .36), (125, .31), (150, .27), (200, .19)],
+             "outros": [(0, 1.27), (25, 1.0), (50, .76), (75, .58), (100, .48), (125, .455), (150, .43), (200, .39)]}

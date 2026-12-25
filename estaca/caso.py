@@ -9,8 +9,8 @@ from .cone import Curva
 
 METODOS = ("EN 1997-2", "NEN 6743", "LCPC", "Schmertmann")
 SECOES = {"circular": ("circular", "Circular"), "retangular": ("rectangular", "Retangular"),
-          "circular_alargada": ("circular with enlargement", "Circular com base alargada"),
-          "retangular_alargada": ("rectangular with enlargement", "Retangular com base alargada")}
+          "circular_alargada": ("round with enlarged base", "Circular com base alargada"),
+          "retangular_alargada": ("rectangular with enlarged base", "Retangular com base alargada")}
 MATERIAIS = {"concreto": ("concrete", "Concreto"), "aco": ("steel", "Aço"), "madeira": ("timber", "Madeira")}
 
 
@@ -204,5 +204,6 @@ def normalizar(e):
         if v.get("xi_modo") == "informado":
             r["xi3"], r["xi4"] = num(v.get("xi3"), "ξ3", 0, True), num(v.get("xi4"), "ξ4", 0, True)
     c["verificacao"] = r
+    c["k_rec"] = num(e.get("k_rec") or 1, "k: redução da curva carga-recalque", 0, True)
     c["w_adm"] = num(e.get("w_adm"), "Recalque admissível", 0, True, opcional=True)
     return c

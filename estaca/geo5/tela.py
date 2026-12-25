@@ -7,7 +7,7 @@ from pywinauto.controls.hwndwrapper import InvalidWindowHandle
 
 from . import driver as G
 
-FIXOS = {"Frames", "Outputs", "Stage", "Edit", "File"}
+FIXOS = {"GeoClipboard™", "Frames", "Outputs", "Stage", "Edit", "File"}
 
 
 def mostrado(campo):
@@ -24,6 +24,7 @@ class Tela:
 
     # ---------------------------------------------------------------- quadros
     def aberto(self):
+        """Nome e painel do quadro aberto embaixo."""
         for _ in range(5):
             try:
                 for c in self.g.main.descendants():
@@ -36,7 +37,7 @@ class Tela:
     def quadro(self, menu, k, *nomes):
         """Abre o item k do menu e confere o nome do quadro; se o menu tiver mudado de ordem, procura em volta."""
         for i in (k, k, k - 1, k + 1, k - 2, k + 2, k - 3, k + 3, k - 4):
-            if i < 1:
+            if i < 1 or menu == "%i" and i == 3:             # 3 é Annotations: cobre os quadros
                 continue
             if not self.g._menu([menu], self.g._popup_aberto):
                 raise G.ErroGeo5(f"O menu do quadro {nomes[0]} não abriu")
@@ -51,6 +52,34 @@ class Tela:
                     time.sleep(0.4)
                     return
         raise G.ErroGeo5(f"O quadro {nomes[0]} não abriu (aberto: {self.aberto()[0]})")
+
+    def ir(self, nome):
+        """Abre o quadro pelo painel Frames, à direita, e confere o título."""
+        for _ in range(4):
+            sc = [c for c in self.g.main.descendants() if c.class_name() == "TEnvToolPane" and c.window_text().strip() == "Frames"]
+            sc = [c for p in sc for c in p.descendants() if c.class_name() == "TEnvToolScroller"]
+            if sc:
+                sc[0].click(coords=(40, FRAMES[nome]))
+            t0 = time.time()
+            while time.time() - t0 < 5:
+                time.sleep(0.3)
+                self.erro()
+                aberto, painel = self.aberto()
+                if aberto == nome:
+                    self.raiz = painel
+                    time.sleep(0.4)
+                    return
+        raise G.ErroGeo5(f"O quadro {nome} não abriu (aberto: {self.aberto()[0]})")
+
+    def esperar_progresso(self, limite=120):
+        """Espera a janela de progresso fechar: mexer na tela com ela aberta trava a importação dos ensaios."""
+        t0 = quieto = time.time()
+        while time.time() - quieto < 1.2:
+            if self.g._visivel("TEnvProgressDlg") is not None:
+                quieto = time.time()
+            if time.time() - t0 > limite:
+                raise G.ErroGeo5("A janela de progresso do GEO5 não fechou")
+            time.sleep(0.2)
 
     # ---------------------------------------------------------------- controles
     def ctrl(self, classe, raiz=None):
@@ -141,3 +170,8 @@ def marcada(c):
     h = min(im.height, 17)
     dentro = im.crop((3, 3, h - 4, h - 4))
     return min(dentro.getdata()) < 110
+
+
+# posição (y) de cada quadro no painel Frames, com "Carry out soil classification" desligado
+FRAMES = {"Project": 11, "Settings": 33, "CPT": 62, "GWT + NSF": 84, "Profile": 106, "Soils": 128, "Assign": 150, "Construction": 179,
+          "Geometry": 201, "Bearing capacity": 230, "Settlement": 252}

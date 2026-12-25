@@ -4,24 +4,25 @@ from __future__ import annotations
 
 # id: (nome no GEO5, nome em português, αs areia NEN 6743, αs areia EN 1997-2, αp, LCPC tipo do fuste, LCPC ponta, curva de recalque)
 ESTACAS = {
-    "pre_cravada": ("prefabricated driven", "Pré-moldada cravada", 0.010, 0.010, 1.0, "A", "cravada", 1),
+    "pre_cravada": ("driven precast", "Pré-moldada cravada", 0.010, 0.010, 1.0, "A", "cravada", 1),
     "aco_cravada": ("steel driven", "Metálica cravada", 0.010, 0.010, 1.0, "B", "cravada", 1),
-    "franki": ("Franki pile", "Franki", 0.014, 0.012, 1.0, "B", "cravada", 1),
-    "madeira": ("driven wooden", "Madeira cravada", 0.012, 0.012, 1.0, "B", "cravada", 1),
-    "vibrada": ("vibrating", "Vibrada", 0.012, 0.012, 1.0, "B", "cravada", 1),
-    "parafuso_moldada": ("cast in place screw", "Parafuso moldada no local (ômega)", 0.009, 0.009, 0.9, "A", "escavada", 1),
-    "parafuso_pre": ("prefabricated screw", "Parafuso pré-fabricada", 0.009, 0.009, 0.8, "A", "escavada", 1),
-    "parafuso_moldada_inj": ("cast in place screw with additional grouting", "Parafuso moldada com injeção", 0.006, 0.006, 0.9, "A", "escavada", 1),
-    "parafuso_pre_inj": ("prefabricated screw with additional grouting", "Parafuso pré-fabricada com injeção", 0.006, 0.006, 0.8, "A", "escavada", 1),
-    "tubo_aco": ("steel tubular", "Tubular de aço", 0.0075, 0.0075, 1.0, "B", "cravada", 1),
-    "helice": ("Continuous Flight Auger (CFA)", "Hélice contínua", 0.006, 0.006, 0.8, "A", "escavada", 2),
-    "escavada": ("bored, uncased or stabilized with bentonite", "Escavada, sem revestimento ou com lama", 0.006, 0.006, 0.5, "A", "escavada", 3),
-    "escavada_revestida": ("bored with steel casing", "Escavada com camisa de aço", 0.005, 0.005, 0.5, "B", "escavada", 3),
+    "franki": ("driven cast in place pile", "Moldada no local cravada (Franki)", 0.014, 0.012, 1.0, "B", "cravada", 1),
+    "madeira": ("timber pile", "Madeira cravada", 0.012, 0.012, 1.0, "B", "cravada", 1),
+    "vibrada": ("vibrated pile", "Vibrada", 0.012, 0.012, 1.0, "B", "cravada", 1),
+    "parafuso_moldada": ("cast in place concrete screw pile", "Parafuso moldada no local (ômega)", 0.009, 0.009, 0.9, "A", "escavada", 1),
+    "parafuso_pre": ("prefabricated screw pile", "Parafuso pré-fabricada", 0.009, 0.009, 0.8, "A", "escavada", 1),
+    "parafuso_moldada_inj": ("cast in place concrete screw pile with injection", "Parafuso moldada com injeção", 0.006, 0.006, 0.9, "A", "escavada", 1),
+    "parafuso_pre_inj": ("prefabricated screw pile with injection", "Parafuso pré-fabricada com injeção", 0.006, 0.006, 0.8, "A", "escavada", 1),
+    "tubo_aco": ("steel pipe pile", "Tubular de aço", 0.0075, 0.0075, 1.0, "B", "cravada", 1),
+    "helice": ("continuous flight auger pile", "Hélice contínua", 0.006, 0.006, 0.8, "A", "escavada", 2),
+    "escavada": ("bored pile (drilling mud, uncased borehole)", "Escavada, sem revestimento ou com lama", 0.006, 0.006, 0.5, "A", "escavada", 3),
+    "escavada_revestida": ("bored pile with steel casing", "Escavada com camisa de aço", 0.005, 0.005, 0.5, "B", "escavada", 3),
 }
-SOLOS = {"areia": ("sand", "Areia"), "areia_grossa": ("coarse-grained sand", "Areia grossa"), "cascalho": ("gravel", "Cascalho"),
+SOLOS = {"areia": ("sand finer than 600 µm", "Areia"), "areia_grossa": ("sand coarser than 600 µm", "Areia grossa"),
+         "cascalho_fino": ("gravel finer than 2 mm", "Cascalho fino"), "cascalho": ("gravel coarser than 2 mm", "Cascalho"),
          "silte": ("silt", "Silte"), "argila": ("clay", "Argila"), "turfa": ("peat", "Turfa")}
-GRANULARES = ("areia", "areia_grossa", "cascalho")
-REDUCAO = {"areia": 1.0, "areia_grossa": 0.75, "cascalho": 0.5}
+GRANULARES = ("areia", "areia_grossa", "cascalho_fino", "cascalho")
+REDUCAO = {"areia": 1.0, "areia_grossa": 0.75, "cascalho_fino": 0.5, "cascalho": 0.5}
 
 XI = {1: (1.40, 1.40), 2: (1.35, 1.27), 3: (1.33, 1.23), 4: (1.31, 1.20), 5: (1.29, 1.15), 7: (1.27, 1.12), 10: (1.25, 1.08)}
 

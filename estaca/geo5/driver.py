@@ -33,7 +33,23 @@ MODULOS = {   # nome no app -> executável e extensão nativa do GEO5
 IMPORTAR_XML = {"sheeting_check": ["{ENTER}"], "slope_stability": ["{UP}", "{ENTER}"]}
 
 
-from pywinauto.controls.hwndwrapper import InvalidWindowHandle  # noqa: E402
+from pywinauto.controls.hwndwrapper import HwndWrapper, InvalidWindowHandle  # noqa: E402
+
+_set_focus = HwndWrapper.set_focus
+
+
+def _foco_paciente(self):
+    """O GEO5 deixa de responder por alguns segundos ao trocar de quadro, e o pywinauto desiste na hora: insiste."""
+    for k in range(30):
+        try:
+            return _set_focus(self)
+        except RuntimeError:
+            if k == 29:
+                raise
+            time.sleep(0.5)
+
+
+HwndWrapper.set_focus = _foco_paciente
 
 
 class ErroGeo5(RuntimeError):
@@ -511,7 +527,7 @@ def _escapar(s):
     """type_keys trata + ^ % ~ ( ) { } como comandos."""
     out = []
     for ch in s:
-        out.append("{" + ch + "}" if ch in "+^%~(){}[]" else ch)
+        out.append("{SPACE}" if ch == " " else "{" + ch + "}" if ch in "+^%~(){}[]" else ch)
     return "".join(out)
 
 

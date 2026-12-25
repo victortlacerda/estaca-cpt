@@ -103,7 +103,7 @@ def _verificacao(d, c, r):
         d.p(f"A carga inclui o atrito negativo: {br(c['Fsd'], 1)} + {br(nk, 1)} = {br(V['F'], 1)} kN.")
     if V["tipo"] == "FS":
         d.eq(rf"FS=\frac{{R_b+R_s}}{{{F}}}=\frac{{{tx(md['R'], 1)}}}{{{tx(V['F'], 1)}}}={tx(V['FS'])}")
-        d.p(f"Exigido SFb = {br(V['FS_min'])}: **{ok(V['ok'])}**. A carga admissível é {br(V['Rd'], 1)} kN.")
+        d.p(f"Exigido SFb = {br(V['FS_min'])}: **{ok(V['ok'])}**. A carga admissível na cabeça da estaca é {br(max(V['Rd'] - nk, 0.0), 1)} kN" + (", já descontado o atrito negativo." if nk else "."))
     elif V["tipo"] == "LS":
         v = c["verificacao"]
         d.eq(rf"R_{{c,d}}=\frac{{R_b}}{{\gamma_b}}+\frac{{R_s}}{{\gamma_s}}=\frac{{{tx(md['Rb'], 1)}}}{{{tx(v['gama_b'])}}}+\frac{{{tx(md['Rs'], 1)}}}{{{tx(v['gama_s'])}}}={tx(V['Rd'], 1)}\ kN")

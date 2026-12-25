@@ -189,7 +189,9 @@ def atrito_negativo(c, g, zt):
             linhas.append({"solo": k["nome"], "a": a, "b": b, "f": f, "F": g["O_fuste"] * (b - a) * f})
         else:
             kt = max(0.25, (1 - math.sin(math.radians(k["phi"]))) * math.tan(math.radians(0.75 * k["phi"])))
-            s = (tensao_efetiva(c, a) + tensao_efetiva(c, b)) / 2 + c["q"]
+            m = min(b, max(a, c["na"])) if c["na"] is not None else b           # a tensão muda de inclinação no nível d'água
+            t = [tensao_efetiva(c, z) for z in (a, m, b)]
+            s = ((t[0] + t[1]) / 2 * (m - a) + (t[1] + t[2]) / 2 * (b - m)) / (b - a) + c["q"]
             linhas.append({"solo": k["nome"], "a": a, "b": b, "kt": kt, "sv": s, "f": kt * s, "F": g["O_fuste"] * (b - a) * kt * s})
         F += linhas[-1]["F"]
     return {"linhas": linhas, "F": F}
@@ -205,8 +207,10 @@ def divisor(c, V, n):
     return f
 
 
-def recalque(c, g, Rb, Rs, Fs, L, div=1.0):
-    """Curva carga-recalque pelos gráficos da NEN 6743 e recalque para a carga de serviço."""
+def recalque(c, g, Rb, Rs, Fs, L, div=1.0, livre=0.0):
+    """Curva carga-recalque pelos gráficos da NEN 6743 e recalque para a carga de serviço.
+
+    livre: trecho de cima sem atrito positivo (atrito negativo até PSF), onde a força é a da cabeça."""
     Rb, Rs = Rb / div, Rs / div
     k = T.ESTACAS[c["estaca"]["tipo"]][7]
     EA = c["estaca"]["E"] * 1e6 * g["A_fuste"]            # E em GPa
@@ -221,7 +225,7 @@ def recalque(c, g, Rb, Rs, Fs, L, div=1.0):
 
     def ponto(w):
         fb, fs = forcas(w)
-        we = 1000 * L * (fb + fs / 2) / EA                # força média no fuste: topo Fb + Fs, ponta Fb
+        we = 1000 * (L * (fb + fs / 2) + livre * fs / 2) / EA    # força média no fuste: topo Fb + Fs, ponta Fb
         return {"F": fb + fs, "Fb": fb, "Fs": fs, "w_ponta": w, "w_el": we, "w": w + we}
     n = 200
     curva = [ponto(lim * (i / n) ** 2) for i in range(n + 1)]
@@ -237,7 +241,8 @@ def recalque(c, g, Rb, Rs, Fs, L, div=1.0):
 
 
 def calcular(c, geo5=False):
-    """geo5: na conferência, o fuste usa o qc sem a redução da escavação, como faz o Pile CPT."""
+    """geo5: na conferência, o fuste usa o qc sem a redução da escavação, como faz o Pile CPT, e a verificação deixa de fora o
+    atrito negativo, que o Pile CPT só soma no recalque."""
     e = c["estaca"]
     g = secao(e)
     zt, zb = c["h"], c["h"] + e["L"]
@@ -253,7 +258,7 @@ def calcular(c, geo5=False):
     media = {k: sum(x[k] for x in ens) / n for k in ("Rb", "Rs", "R")}
     neg = atrito_negativo(c, g, zt)
     v, V = c["verificacao"], {"tipo": c["verificacao"]["tipo"]}
-    F = c["Fsd"] + (neg["F"] if neg else 0.0)
+    F = c["Fsd"] + (neg["F"] if neg and not geo5 else 0.0)
     if v["tipo"] == "FS":
         V.update(Rd=media["R"] / v["FS"], FS=media["R"] / F, FS_min=v["FS"], ok=media["R"] / F >= v["FS"] - 1e-9)
     elif v["tipo"] == "LS":
@@ -268,7 +273,7 @@ def calcular(c, geo5=False):
         V.update(xi3=x3, xi4=x4, Rcd=Rcd, por_min=m1, por_med=m2, Rd=min(m1, m2) / v["gama_cal"])
         V["ok"] = F <= V["Rd"] + 1e-9
     V["F"], V["uso"] = F, F / V["Rd"] if V["Rd"] else math.inf
-    rec = recalque(c, g, media["Rb"], media["Rs"], c["Fs"] + (neg["F"] if neg else 0.0), e["L"] + e["v"], divisor(c, V, n))
+    rec = recalque(c, g, media["Rb"], media["Rs"], c["Fs"] + (neg["F"] if neg else 0.0), e["L"] + e["v"], divisor(c, V, n), e["v"] + c["psf"] - zt if neg else 0.0)
     rec["div"] = divisor(c, V, n)
     s = rec["servico"]
     rec["ok"] = None if c["w_adm"] is None else bool(s and s["w"] <= c["w_adm"] + 1e-9)

@@ -205,6 +205,8 @@ def normalizar(e):
             r["xi3"], r["xi4"] = num(v.get("xi3"), "ξ3", 0, True), num(v.get("xi4"), "ξ4", 0, True)
     c["verificacao"] = r
     c["k_rec"] = num(e.get("k_rec") or 1, "k: redução da curva carga-recalque (de 1 a 3)", 1)
+    if c["k_rec"] > 3:
+        raise ErroCaso("k: redução da curva carga-recalque: o GEO5 aceita de 1 a 3")
     c["w_adm"] = num(e.get("w_adm"), "Recalque admissível", 0, True, opcional=True)
     from .calculo import secao
     if c["estaca"]["L"] <= 8 * secao(c["estaca"])["Deq"]:

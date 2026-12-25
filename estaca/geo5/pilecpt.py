@@ -185,8 +185,9 @@ def geometria(t, c):
     t.ir("Geometry")
     t.lista(t.ctrl("TEnvDropDown")[0], SECAO[e["secao"]])
     time.sleep(0.5)
+    t.lista(t.ctrl("TEnvDropDown")[2], TIPO[e["tipo"]])                                  # antes do material: trocar o tipo repõe o material
+    time.sleep(0.4)
     t.lista(t.ctrl("TEnvDropDown")[1], MATERIAL[e["material"]])
-    t.lista(t.ctrl("TEnvDropDown")[2], TIPO[e["tipo"]])
     t.lista(t.ctrl("TEnvDropDown")[3], 0 if e["alfa_p"] is None else 1)
     time.sleep(0.5)
     cs = t.campos()
@@ -253,7 +254,7 @@ def ler_relatorio(txt):
         rec = rec[rec.find("Limit state 2"):]
     ele = re.search(r"wel,d\s*=\s*([\d.,]+\d)", rec)
     return {"ensaios": ens, "alfa_p": _v("αp", res), "s": _v("s", res), "beta": _v("β", res), "Rd": _v("Rcd", res) or _v("Fr,d", res), "FS": _f(m.group(1)) if m else None,
-            "xi3": _v("ξ3", res), "xi4": _v("ξ4", res), "ok": "is SATISFACTORY" in res, "Fs": _v("Fr,shaft,d", rec) or _v("Rs", rec), "Fb": _v("Fr,base,d", rec) or _v("Rb", rec),
+            "xi3": _v("ξ3", res), "xi4": _v("ξ4", res), "Fnk": _v("Fs,nk,rep", res), "ok": "is SATISFACTORY" in res, "Fs": _v("Fr,shaft,d", rec) or _v("Rs", rec), "Fb": _v("Fr,base,d", rec) or _v("Rb", rec),
             "w_ponta": _v("wbase", rec), "w_el": _f(ele.group(1)) if ele else None, "w": _v("w1,d", rec)}
 
 
@@ -281,6 +282,9 @@ def conferir_entrada(c, txt):
     m = re.search(r"Type of pile :\s*([^\n]+)", ent)
     if not m or re.sub(r"\W", "", m.group(1)) != re.sub(r"\W", "", T.ESTACAS[e["tipo"]][0]):
         ruim.append("Type of pile")
+    m = re.search(r"Pile material :\s*([^\n]+)", ent)
+    if not m or m.group(1).strip() != {"concreto": "concrete", "aco": "steel", "madeira": "timber"}[e["material"]]:
+        ruim.append("Pile material")
     perfil = ent[ent.find("Geological profile and assigned soils"):]
     for k in c["camadas"]:
         if not re.search(rf"\.\. [^\t]+\t{re.escape(k['nome'])}", perfil):

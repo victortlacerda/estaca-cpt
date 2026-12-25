@@ -39,6 +39,8 @@ def comparar(c, r, geo):
         par("Fator de segurança", V["FS"], geo["FS"])
     else:
         par("Resistência de projeto Rd (kN)", V["Rd"], geo["Rd"])
+    if g["neg"]:
+        par("Atrito negativo Fs,nk (kN)", g["neg"]["F"], geo["Fnk"])
     s = g["recalque"]["servico"]
     if s:
         par("Carga de serviço no fuste (kN)", s["Fs"], geo["Fs"])
@@ -51,4 +53,6 @@ def comparar(c, r, geo):
         nota += f" O GEO5 não pede o módulo da estaca: nesta comparação o encurtamento usa E = {k['estaca']['E']:.0f} GPa, o valor fixo dele."
     if c["h"] > 0:
         nota += " O GEO5 reduz o qc pela escavação só na ponta; nesta comparação o fuste segue a mesma regra. A memória reduz também no fuste, como diz a ajuda do programa, a favor da segurança."
+    if g["neg"]:
+        nota += " O GEO5 soma o atrito negativo só na carga do recalque; nesta comparação o fator de segurança segue a mesma regra. A memória soma também na verificação da capacidade, a favor da segurança."
     return {"linhas": linhas, "fora": fora, "confere": not fora, "nota": nota}

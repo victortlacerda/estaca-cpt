@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import calculo, caso as C, desenho, fluxo, tabelas as T
+from . import calculo, caso as C, desenho, fluxo, tabelas as T, planilha_ensaios as PE
 from .desenho import br
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -18,6 +18,7 @@ INTERFACE = RAIZ / "interface"
 TIPOS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png",
          ".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
          ".json": "application/json; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
+BOCA = "abaixo"             # sentido positivo de dh neste app
 ESTADO = {"rodando": False, "log": [], "resultado": None, "erro": None}
 TRAVA = threading.Lock()
 
@@ -68,11 +69,13 @@ class Tratador(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _enviar(self, b, tipo, cod=200):
+    def _enviar(self, b, tipo, cod=200, nome=None):
         self.send_response(cod)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(b)))
         self.send_header("Cache-Control", "no-store")
+        if nome:
+            self.send_header("Content-Disposition", f'attachment; filename="{nome}"')
         self.end_headers()
         self.wfile.write(b)
 
@@ -93,6 +96,11 @@ class Tratador(BaseHTTPRequestHandler):
             return self._json([{"nome": p.stem, "caso": json.loads(p.read_text(encoding="utf-8"))} for p in sorted((RAIZ / "exemplos").glob("*.json"))])
         if u == "/api/catalogo":
             return self._json({"estacas": T.ESTACAS, "solos": T.SOLOS, "materiais": C.MATERIAIS, "secoes": C.SECOES})
+        if u == "/api/planilha_padrao_CPT.xlsx":
+            try:
+                return self._enviar(PE.modelo("cpt", BOCA), PE.TIPO_XLSX, nome=PE.NOME_MODELO["cpt"])
+            except PE.ErroPlanilha as e:
+                return self._json({"erro": str(e)}, 500)
         if u == "/api/estado":
             return self._json(ESTADO)
         raiz, rel = (fluxo.RESULTADOS, u[len("/resultados/"):]) if u.startswith("/resultados/") else (INTERFACE, u.strip("/") or "index.html")
@@ -107,6 +115,8 @@ class Tratador(BaseHTTPRequestHandler):
         try:
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             u = urlparse(self.path).path
+            if u == "/api/ler_planilha":
+                return self._json({"ensaios": PE.ler_base64(d.get("arquivo"), "cpt", BOCA)})
             if u == "/api/calcular":
                 return self._json(resumo(d["caso"]))
             if u == "/api/ler_cpt":
@@ -122,7 +132,7 @@ class Tratador(BaseHTTPRequestHandler):
                     ESTADO.update(rodando=True, log=[], resultado=None, erro=None)
                 threading.Thread(target=_rodar, args=(d,), daemon=True).start()
                 return self._json({"ok": True})
-        except (C.ErroCaso, KeyError, ValueError, TypeError, ArithmeticError) as e:
+        except (C.ErroCaso, PE.ErroPlanilha, KeyError, ValueError, TypeError, ArithmeticError) as e:
             return self._json({"erro": str(e)}, 400)
         self.send_error(404)
 

@@ -17,7 +17,8 @@ O cálculo manual e a memória funcionam sem o GEO5. A conferência precisa do G
 
 * **Métodos**: EN 1997-2, NEN 6743, LCPC (Bustamante) e Schmertmann.
 * **Estacas**: os 13 tipos do Pile CPT, com seção circular ou retangular, com ou sem base alargada.
-* **Ensaios CPT**: um ou vários, colados como tabela ou lidos de arquivo de texto ou GEF.
+* **Ensaios CPT**: um ou vários, colados como tabela ou lidos de arquivo de texto ou GEF, ou importados da planilha
+  padrão .xlsx (botão para baixar na aba Ensaios CPT; cada aba da planilha é um ensaio).
 * **Verificação**: fator de segurança, estados limites ou EN 1997-2 com ξ3 e ξ4.
 * **Recalque**: curva carga-recalque pelos gráficos da NEN 6743 mais o encurtamento da estaca.
 * **Atrito negativo**, terreno acabado abaixo do terreno do ensaio, nível d'água e solo pré-adensado.

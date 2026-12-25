@@ -40,6 +40,17 @@ function linhaCamada(cm, i) {
 }
 const mostrarCamadas = () => document.querySelector("#camadas tbody").replaceChildren(...caso.camadas.map(linhaCamada));
 const textoPts = (p) => Array.isArray(p) ? p.map((q) => q.map((v) => v ?? "").join("\t")).join("\n").replace(/\./g, ",") : p || "";
+// planilha .xlsx: o servidor lê e devolve um ensaio por aba preenchida
+async function importarPlanilha(arq) {
+  const av = $("aviso-planilha"), diz = (t, c) => { av.textContent = t; av.className = c; };
+  try {
+    const b64 = await new Promise((ok, falha) => { const l = new FileReader(); l.onload = () => ok(l.result.split(",")[1] || ""); l.onerror = () => falha(l.error); l.readAsDataURL(arq); });
+    const es = (await api("/api/ler_planilha", { arquivo: b64 })).ensaios;
+    if (!confirm(`Trocar os ensaios que estão na tela pelos ${es.length} da planilha (${es.map((e) => e.nome).join(", ")})?`)) return;
+    caso.cpts = es.map((e) => ({ nome: e.nome, dh: e.dh, pontos: e.pontos })); mostrarCpts(); mudou();
+    diz("Importado: " + es.map((e) => `${e.nome} (${e.pontos.length} leituras)`).join(", ") + ".", "ok");
+  } catch (e) { diz(e.message, "nok"); }
+}
 function mostrarCpts() {
   $("cpts").replaceChildren(...caso.cpts.map((c, i) => {
     const d = document.createElement("div"); d.className = "ensaio";
@@ -113,6 +124,7 @@ async function acompanhar() {
   Object.keys(cat.secoes).forEach((id) => { const b = document.createElement("button"); b.type = "button"; b.dataset.id = id; b.title = cat.secoes[id][1]; b.setAttribute("aria-label", cat.secoes[id][1]); b.innerHTML = icone(id); b.onclick = () => { caso.estaca.secao = id; condicoes(); mudou(); }; $("secoes").append(b); });
   campos().forEach((e) => e.addEventListener("input", () => { gravar(caso, e.id.slice(2), valor(e)); condicoes(); mudou(); }));
   $$("#abas button").forEach((b) => { b.onclick = () => { $$("#abas button").forEach((x) => x.classList.toggle("ativa", x === b)); $$(".aba").forEach((a) => { a.hidden = a.id !== "aba-" + b.dataset.aba; }); }; });
+  $("importar-planilha").onclick = () => $("arq-planilha").click(); $("arq-planilha").onchange = async (e) => { const f = e.target.files[0]; if (f) await importarPlanilha(f); e.target.value = ""; };
   $("mais-cpt").onclick = () => { caso.cpts.push({ nome: "CPT" + (caso.cpts.length + 1), dh: 0, pontos: "" }); mostrarCpts(); };
   $("mais-camada").onclick = () => { const u = caso.camadas[caso.camadas.length - 1]; caso.camadas.push({ ...u, nome: "Camada " + (caso.camadas.length + 1), espessura: null }); mostrarCamadas(); mudou(); };
   $("exemplo").innerHTML = exemplos.map((e, i) => `<option value="${i}">${esc(e.caso.nome)}</option>`).join(""); $("exemplo").onchange = (e) => abrir(exemplos[e.target.value].caso);

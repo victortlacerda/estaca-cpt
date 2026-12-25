@@ -58,6 +58,8 @@
   <div class="aba" id="aba-cpt" hidden>
     <h2>Ensaios <small>CPT</small></h2>
     <p class="dica">Uma leitura por linha: profundidade (m), qc (MPa) e atrito lateral fs (kPa). Cole a tabela ou carregue um arquivo .txt, .csv ou .gef. O fs é obrigatório só no método de Schmertmann.</p>
+    <p class="acoes"><a class="botao" href="/api/planilha_padrao_CPT.xlsx" download>Baixar planilha padrão (.xlsx)</a> <button type="button" id="importar-planilha">Importar planilha (.xlsx)</button><input type="file" id="arq-planilha" accept=".xlsx" hidden></p>
+    <p class="dica" id="aviso-planilha" role="status">Preencha a planilha padrão e importe: cada aba vira um ensaio.</p>
     <div id="cpts"></div><button id="mais-cpt">+ ensaio</button>
   </div>
 

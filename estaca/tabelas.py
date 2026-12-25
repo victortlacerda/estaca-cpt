@@ -22,7 +22,7 @@ SOLOS = {"areia": ("sand finer than 600 µm", "Areia"), "areia_grossa": ("sand c
          "cascalho_fino": ("gravel finer than 2 mm", "Cascalho fino"), "cascalho": ("gravel coarser than 2 mm", "Cascalho"),
          "silte": ("silt", "Silte"), "argila": ("clay", "Argila"), "turfa": ("peat", "Turfa")}
 GRANULARES = ("areia", "areia_grossa", "cascalho_fino", "cascalho")
-REDUCAO = {"areia": 1.0, "areia_grossa": 0.75, "cascalho_fino": 0.5, "cascalho": 0.5}
+REDUCAO = {"areia": 1.0, "areia_grossa": 0.75, "cascalho_fino": 1.0, "cascalho": 0.5}
 
 XI = {1: (1.40, 1.40), 2: (1.35, 1.27), 3: (1.33, 1.23), 4: (1.31, 1.20), 5: (1.29, 1.15), 7: (1.27, 1.12), 10: (1.25, 1.08)}
 
@@ -41,7 +41,7 @@ def xi(n):
     return XI[max(k for k in XI if k <= n)]
 
 
-XI_NEN = {1: 0.75, 2: 0.78, 3: 0.80, 4: 0.82, 5: 0.83, 10: 0.85}   # A CONFERIR no GEO5
+XI_NEN = {1: 0.75, 2: 0.78, 3: 0.79, 4: 0.80, 5: 0.81, 10: 0.82}   # lidos do GEO5 com 1, 2, 3, 4, 5, 6 e 10 ensaios
 
 
 def xi_nen(n):
@@ -49,7 +49,7 @@ def xi_nen(n):
     return XI_NEN[max(k for k in XI_NEN if k <= n)]
 
 
-FORMA_S = [(1, 1.0), (1.5, 0.87), (2, 0.80), (2.5, 0.755), (3, 0.72), (4, 0.68), (5, 0.665), (6, 0.655), (7, 0.645), (8, 0.63)]
+FORMA_S = [(1, 1.0), (1.2, 0.943), (1.4, 0.887), (1.7, 0.835), (2, 0.80), (2.5, 0.764), (3, 0.729), (4, 0.689), (6, 0.639), (8, 0.62)]
 
 # recalque da ponta em % de Deq (base) e em mm (fuste) para F/Fmáx de 0 a 100 %: gráficos da NEN 6743, com os nós ajustados
 # aos relatórios do GEO5 (cargas de 4 a 97 % da resistência). Classe 1 cravada, 2 hélice contínua, 3 escavada.
@@ -75,7 +75,7 @@ def alfa_s(metodo, estaca, solo, qc, prof_rel):
     a = e[5] == "A"
     if solo in GRANULARES:
         return (0.010 if a else 0.008, 35.0) if qc < 5 else (0.010 if a else 0.005, 80.0) if qc < 12 else (0.007 if a else 0.005, 120.0)
-    return (0.033, 15.0) if qc < 1 else (0.025 if a else 0.011, 35.0) if qc < 5 else (0.017 if a else 0.008, 35.0)
+    return (0.033, 15.0) if qc < 1 else (0.025 if a else 0.012, 35.0) if qc < 5 else (0.017 if a else 0.008, 35.0)
 
 
 def alfa_p_lcpc(estaca, solo, qc):

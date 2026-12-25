@@ -253,7 +253,7 @@ def agua(t, c):
         t.digitar(psf, max(c["psf"], mostrado(nsf) or 0))
         t.digitar(nsf, c["nsf"])
         t.digitar(psf, c["psf"])
-        t.lista(t.ctrl("TEnvDropDown")[0], 0 if c["c_desl"] is None else 1)
+        t.lista(t.ctrl("TEnvDropDown")[0], 3 if c["c_desl"] is None else 4)                # synthetic, bentonit, asphalt, none, user
         if c["c_desl"] is not None:
             time.sleep(0.5)
             t.digitar(t.campos()[-1], c["c_desl"])
@@ -309,7 +309,7 @@ def conferir_entrada(c, txt):
     bate("Fs,d", "Design load", c["Fsd"])
     bate("Fs", "Service load", c["Fs"])
     if c["na"] is not None:
-        bate("GWT", "Ground water table GWT", c["na"])
+        bate("GWT", "Ground water table", c["na"])
     if e["secao"].startswith("circular"):
         bate("d", "Pile diameter", e["d"])
     m = re.search(r"Analysis type :\s*([^\n]+)", ent)
@@ -362,9 +362,13 @@ def _rodar(c, r, destino, pasta_exe, log):
         try:
             g.abrir()
             t = Tela(g)
+            # no Schmertmann, o quadro Soils esconde OCR, grãos e αs: os solos entram com outro método e a troca vem depois
+            antes = {**c, "metodo": "EN 1997-2"} if c["metodo"] == "Schmertmann" else c
             for nome, passo in (("Settings", ajustes), ("Profile", perfil), ("Soils", solos), ("Assign", atribuir)):
                 log("Preenchendo " + nome)
-                passo(t, c)
+                passo(t, antes)
+            if antes is not c:
+                ajustes(t, c)
             log("Preenchendo CPT, GWT, Construction e Geometry")
             ensaios(t, c, destino)
             foto("cpt")

@@ -159,16 +159,14 @@ def documento(c, r, figs, geo=None, comp=None):
     if r["neg"]:
         d.h(2, "Atrito negativo")
         neg = r["neg"]
-        if c["c_desl"] is not None:
-            d.eq(r"F_{s,nk}=O\sum h_i\,c")
-            d.p(f"Camada deslizante com coesão {br(c['c_desl'], 1)} kPa, do terreno acabado até NSF = {br(c['nsf'])} m.")
-            d.tab(["Camada", "z (m)", "atrito (kPa)", "Fs,nk (kN)"], [[k["solo"], f"{br(k['a'])} a {br(k['b'])}", br(k["f"], 1), br(k["F"], 1)] for k in neg["linhas"]], titulo="Atrito negativo")
-        else:
-            d.eq(r"F_{s,nk}=O\sum h_i\,K_{0,i}\,\tan\delta_i\,\sigma'_{v,i}")
-            d.eq(r"K_0=1-\sin\varphi\qquad\delta=0{,}75\,\varphi\qquad K_0\tan\delta\geq 0{,}25")
-            fi = {k["nome"]: k["phi"] for k in c["camadas"]}
-            d.tab(["Camada", "z (m)", "φ (°)", "K0·tan δ", "σ'v média (kPa)", "Fs,nk (kN)"], [[k["solo"], f"{br(k['a'])} a {br(k['b'])}", br(fi[k["solo"]], 1), br(k["kt"], 3), br(k["sv"], 1), br(k["F"], 1)] for k in neg["linhas"]],
-                  f"σ'v com a sobrecarga de {br(c['q'], 1)} kPa e γw = {br(GAMA_W, 0)} kN/m³.", "Atrito negativo")
+        des = c["c_desl"] is not None
+        d.eq(r"F_{s,nk}=O\sum h_i\,f_i\qquad f_i=K_{0,i}\,\tan\delta_i\,\sigma'_{v,i}" + (r"\leq c" if des else ""))
+        d.eq(r"K_0=1-\sin\varphi\qquad\delta=0{,}75\,\varphi\qquad K_0\tan\delta\geq 0{,}25")
+        if des:
+            d.p(f"A camada deslizante limita o atrito médio de cada trecho a c = {br(c['c_desl'], 1)} kPa.")
+        fi = {k["nome"]: k["phi"] for k in c["camadas"]}
+        d.tab(["Camada", "z (m)", "φ (°)", "K0·tan δ", "σ'v média (kPa)", "f médio (kPa)", "Fs,nk (kN)"], [[k["solo"], f"{br(k['a'])} a {br(k['b'])}", br(fi[k["solo"]], 1), br(k["kt"], 3), br(k["sv"], 1), br(k["f"], 1), br(k["F"], 1)] for k in neg["linhas"]],
+              f"σ'v com a sobrecarga de {br(c['q'], 1)} kPa e γw = {br(GAMA_W, 0)} kN/m³.", "Atrito negativo")
         d.p(f"Fs,nk = {br(neg['F'], 1)} kN. O atrito positivo só conta abaixo de PSF = {br(c['psf'])} m.")
     _verificacao(d, c, r)
     # ---------------------------------------------------------------- recalque

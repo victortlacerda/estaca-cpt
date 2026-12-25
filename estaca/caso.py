@@ -183,7 +183,7 @@ def normalizar(e):
         if gs < ga:
             raise ErroCaso(f"{n}: γsat tem de ser maior ou igual a γ")
         c["camadas"].append({"nome": n, "tipo": x["tipo"], "espessura": esp, "gamma": ga, "gamma_sat": gs, "z_topo": z, "z_base": math.inf if ult else z + esp,
-                             "phi": num(x.get("phi"), f"{n}, φ", 0, opcional=not (neg.get("usar") and c["c_desl"] is None)),
+                             "phi": num(x.get("phi"), f"{n}, φ", 0, opcional=not neg.get("usar")),
                              "ocr": num(x.get("ocr") or 1, f"{n}, OCR", 1), "alfa_s": num(x.get("alfa_s"), f"{n}, αs", 0, opcional=True)})
         z += esp or 0
     if len({x["nome"] for x in c["camadas"]}) != len(c["camadas"]):

@@ -46,9 +46,9 @@ def comparar(c, r, geo):
         par("Carga de serviço no fuste (kN)", s["Fs"], geo["Fs"])
         par("Carga de serviço na ponta (kN)", s["Fb"], geo["Fb"])
         par("Recalque da ponta (mm)", s["w_ponta"], geo["w_ponta"], 1, 0.15)
-        par("Encurtamento elástico (mm)", s["w_el"], geo["w_el"], 1, 0.1)
+        par("Encurtamento elástico (mm)", s["w_el"], geo["w_el"], 1, 0.15)
         par("Recalque do topo (mm)", s["w"], geo["w"], 1, 0.2)
-    nota = f"Tolerância de {TOL:.0f} % ou do arredondamento do relatório do GEO5."
+    nota = f"Tolerância de {TOL:.0f} % ou do arredondamento do relatório do GEO5, que mostra o recalque com uma casa (até 0,2 mm)."
     if abs(k["estaca"]["E"] - c["estaca"]["E"]) > 1e-9:
         nota += f" O GEO5 não pede o módulo da estaca: nesta comparação o encurtamento usa E = {k['estaca']['E']:.0f} GPa, o valor fixo dele."
     if c["h"] > 0:

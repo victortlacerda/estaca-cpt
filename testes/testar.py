@@ -82,9 +82,11 @@ s = r["recalque"]["servico"]
 perto(s["F"], 400, 1e-4)
 perto(s["w_el"], 1000 * 10 * (s["Fb"] + s["Fs"] / 2) / (30e6 * A))
 # atrito negativo com camada deslizante
-_, r = rodar(negativo={"usar": True, "nsf": 3, "psf": 4, "c_desl": 10})
+_, r = rodar(negativo={"usar": True, "nsf": 3, "psf": 4, "q": 100, "c_desl": 10})
 perto(r["neg"]["F"], O * 3 * 10)
 perto(r["ensaios"][0]["Rs"], 80 * O * 6)
+_, r = rodar(negativo={"usar": True, "nsf": 3, "psf": 4})
+perto(r["neg"]["F"], O * 3 * r["neg"]["linhas"][0]["kt"] * 18 * 1.5)
 # entradas
 erra("K", metodo="Schmertmann", K=None)
 erra("PSF", negativo={"usar": True, "nsf": 3, "psf": 2})

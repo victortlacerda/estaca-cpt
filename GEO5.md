@@ -23,6 +23,11 @@ biblioteca **pywinauto**.
 * **Terreno acabado:** a redução de qc pela escavação entra só na ponta. A memória reduz também no fuste, como diz a ajuda do
   GEO5, a favor da segurança; a comparação usa a regra do GEO5.
 * **Schmertmann:** αp vem da tabela do LCPC.
-* **Módulo da estaca:** fixo pelo material (concreto 20 GPa). A comparação usa esse valor; a memória, o E informado.
+* **Solos no Schmertmann:** o quadro Soils esconde OCR, grãos e αs; o programa preenche os solos com outro método e troca depois.
+* **Cascalho fino:** sem redução de αs. Areia grossa 0,75 e cascalho 0,5.
+* **Módulo da estaca:** fixo pelo material (concreto 20 GPa, aço 210, madeira 15). A comparação usa esse valor; a memória, o E informado.
 * **Recalque:** as resistências são divididas por ξ3 (EN 1997-2), por 1/ξ (NEN 6743) e por k antes de entrar nos gráficos.
 * **Atrito negativo:** entra na carga do recalque, não no fator de segurança. A memória soma nos dois.
+* **Camada deslizante:** o atrito negativo é o menor entre K0·tan δ·σ'v e a coesão da camada.
+* **Importação:** a janela Adding or updating tests às vezes não fecha. O programa prende o GEO5 a um núcleo do processador
+  durante a importação e, se ainda assim travar, fecha a janela e importa de novo.

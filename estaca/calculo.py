@@ -176,23 +176,25 @@ def por_camada(fat, luva=False):
 
 
 def atrito_negativo(c, g, zt):
-    """Fs,nk da ajuda: O·Σ h·K0·tan δ·σ'v, com δ = 0,75φ e K0·tan δ no mínimo 0,25; ou O·Σ h·c com camada deslizante."""
+    """Fs,nk = O·Σ h·f, com f = K0·tan δ·σ'v (δ = 0,75φ e K0·tan δ no mínimo 0,25), limitado por c na camada deslizante."""
     if not c["nsf"]:
         return None
-    base, linhas, F = c["nsf"], [], 0.0
+    linhas, F, cd = [], 0.0, c["c_desl"]
     for k in c["camadas"]:
-        a, b = max(k["z_topo"], zt), min(k["z_base"], base)
+        a, b = max(k["z_topo"], zt), min(k["z_base"], c["nsf"])
         if b - a <= 1e-9:
             continue
-        if c["c_desl"] is not None:
-            f = c["c_desl"]
-            linhas.append({"solo": k["nome"], "a": a, "b": b, "f": f, "F": g["O_fuste"] * (b - a) * f})
-        else:
-            kt = max(0.25, (1 - math.sin(math.radians(k["phi"]))) * math.tan(math.radians(0.75 * k["phi"])))
-            m = min(b, max(a, c["na"])) if c["na"] is not None else b           # a tensão muda de inclinação no nível d'água
-            t = [tensao_efetiva(c, z) for z in (a, m, b)]
-            s = ((t[0] + t[1]) / 2 * (m - a) + (t[1] + t[2]) / 2 * (b - m)) / (b - a) + c["q"]
-            linhas.append({"solo": k["nome"], "a": a, "b": b, "kt": kt, "sv": s, "f": kt * s, "F": g["O_fuste"] * (b - a) * kt * s})
+        kt = max(0.25, (1 - math.sin(math.radians(k["phi"]))) * math.tan(math.radians(0.75 * k["phi"])))
+        m = min(b, max(a, c["na"])) if c["na"] is not None else b               # a tensão muda de inclinação no nível d'água
+        sv = area = 0.0
+        for u, v in ((a, m), (m, b)):
+            if v - u < 1e-9:
+                continue
+            p, q = tensao_efetiva(c, u) + c["q"], tensao_efetiva(c, v) + c["q"]
+            sv += (p + q) / 2 * (v - u)
+            f = kt * (p + q) / 2
+            area += (f if cd is None else min(f, cd)) * (v - u)
+        linhas.append({"solo": k["nome"], "a": a, "b": b, "kt": kt, "sv": sv / (b - a), "f": area / (b - a), "F": g["O_fuste"] * area})
         F += linhas[-1]["F"]
     return {"linhas": linhas, "F": F}
 

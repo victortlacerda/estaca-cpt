@@ -45,7 +45,7 @@ def perfil(c, r, arq):
     e, zf = c["estaca"], fundo(c, r)
     zc = r["zt"] - e["v"]
     topo = min(0.0, zc) - .09 * zf
-    fig, (ax, aq) = plt.subplots(1, 2, figsize=(6.3, 4.9), sharey=True, gridspec_kw={"width_ratios": [1.25, 1], "wspace": .16})
+    fig, (ax, aq) = plt.subplots(1, 2, figsize=(6.3, 4.5), sharey=True, gridspec_kw={"width_ratios": [1.25, 1], "wspace": .16})
     for i, k in enumerate(c["camadas"]):
         a, b = k["z_topo"], min(k["z_base"], zf)
         ax.fill_between([0, 10], a, b, color=cor_solo(c, i), lw=0, alpha=.8)

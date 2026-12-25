@@ -297,6 +297,17 @@ def conferir_entrada(c, txt):
 
 
 def rodar(c, r, destino, pasta_exe=None, log=print):
+    """Roda no GEO5. Às vezes o Pile CPT congela ao importar os ensaios: nesse caso, fecha e tenta mais uma vez."""
+    try:
+        return _rodar(c, r, destino, pasta_exe, log)
+    except G.ErroGeo5 as x:
+        if "progresso" not in str(x):
+            raise
+        log("O GEO5 congelou ao importar os ensaios; abrindo de novo.")
+        return _rodar(c, r, destino, pasta_exe, log)
+
+
+def _rodar(c, r, destino, pasta_exe, log):
     """Preenche, calcula e devolve os resultados lidos do relatório, com os prints das telas."""
     destino = Path(destino)
     destino.mkdir(parents=True, exist_ok=True)

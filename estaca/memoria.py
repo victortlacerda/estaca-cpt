@@ -62,7 +62,7 @@ def _ponta(d, c, r, x, figs):
     else:
         d.eq(r"p_b=\alpha_p\,\frac{q_{c1}+q_{c2}}{2}")
         d.lista([f"qc1 = {br(p['q1'])} MPa: média entre qc,I = {br(p['qI'])} e qc,II = {br(p['qII'])} MPa, da ponta até {br(p['dcrit'])} m abaixo, na profundidade entre 0,7·Deq e 4·Deq de menor resistência.",
-                 f"qc2 = {br(p['q2'])} MPa: caminho de menor valor até {br(r['zb'] - p['z_acima'])} m acima da ponta.", f"αp = {br(p['alfa_p'])}."])
+                 f"qc2 = {br(p['q2'])} MPa: caminho de menor valor até {br(r['zb'] - p['z_acima'])} m acima da ponta.", f"αp = {br(p['alfa_p'])}" + (", informado." if e["alfa_p"] is not None else ", pelo tipo de solo, por qc e pelo modo de execução.")])
         d.img(figs.get("ponta"), "Médias de qc na zona da ponta")
         extra = rf"\cdot{tx(p['red_ocr'], 3)}" if p["red_ocr"] < 1 else ""
         d.eq(rf"p_b={tx(p['alfa_p'])}\cdot\frac{{{tx(p['q1'])}+{tx(p['q2'])}}}{{2}}{extra}={tx(p['p_sem_teto'], 3)}\ MPa")
@@ -83,7 +83,7 @@ def _fuste(d, c, r, x, figs):
         d.p({"LCPC": "αs e o teto do atrito vêm da tabela do método, pelo solo, por qc e pelo modo de execução.",
              "EN 1997-2": "αs vem do tipo de estaca na areia e do valor de qc na argila e no silte. O qc da areia tem teto de 15 MPa.",
              "NEN 6743": "αs vem do tipo de estaca na areia e, na argila, de qc e da profundidade em diâmetros. O qc da areia tem teto de 15 MPa."}[m])
-    d.p(f"Perímetro do fuste O = {br(g['O_fuste'], 3)} m. A soma é feita em fatias de até 0,10 m; o quadro reúne as fatias por camada, no ensaio {x['nome']}.")
+    d.p(f"Perímetro do fuste O = {br(g['O_fuste'], 3)} m. A soma é feita por trapézios entre as leituras do ensaio, as mudanças de camada e os pontos em que qc cruza 2 MPa; o quadro reúne os trechos por camada, no ensaio {x['nome']}." + (" Na base alargada também vale o perímetro do fuste." if g["alargada"] else "") + f"")
     col = "fs médio (kPa)" if m == "Schmertmann" else "qc médio (MPa)"
     lin = []
     for k in x["camadas"]:
@@ -173,6 +173,11 @@ def documento(c, r, figs, geo=None, comp=None):
     d.h(1, "Recalque")
     d.p("O recalque da cabeça soma o deslocamento da ponta, lido nas curvas de mobilização da NEN 6743 para o tipo de estaca, e o encurtamento elástico da estaca.")
     d.eq(r"w=w_b+\frac{L\,F_{med}}{A\,E}\qquad F_{med}=F_b+\frac{F_s}{2}")
+    if abs(q["div"] - 1) > 1e-9:
+        partes = ([f"ξ3 = {br(V['xi3'], 3)}, da EN 1997-2"] if V["tipo"] == "EN" else []) + ([f"1/ξ = 1/{br(T.xi_nen(len(r['ensaios'])))}, da NEN 6743"] if c["metodo"] == "NEN 6743" else []) + ([f"k = {br(c['k_rec'])}, informado"] if c["k_rec"] > 1 else [])
+        d.p(f"Antes de entrar nas curvas, as resistências médias são divididas por {br(q['div'], 3)} (" + "; ".join(partes) + ").")
+    if r["neg"]:
+        d.p(f"A carga de serviço inclui o atrito negativo. Acima de PSF = {br(c['psf'])} m a estaca não recebe atrito positivo, e a força nesse trecho é a da cabeça.")
     if s:
         d.p(f"Na carga de {br(s['F'], 1)} kN, o equilíbrio entre ponta e fuste ocorre com wb = {br(s['w_ponta'])} mm: a ponta leva {br(s['Fb'], 1)} kN e o fuste, {br(s['Fs'], 1)} kN.")
         d.eq(rf"w={tx(s['w_ponta'])}+{tx(s['w_el'])}={tx(s['w'])}\ mm")

@@ -6,7 +6,7 @@ import copy
 from . import calculo
 
 TOL = 1.0                                                    # %
-E_GEO5 = {"concreto": 20.0, "aco": 210.0, "madeira": 20.0}   # GPa: valores fixos do Pile CPT, que não pede E
+E_GEO5 = {"concreto": 20.0, "aco": 210.0, "madeira": 15.0}   # GPa: valores fixos do Pile CPT, que não pede E
 
 
 def comparar(c, r, geo):

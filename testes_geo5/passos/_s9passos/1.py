@@ -1,0 +1,5 @@
+exec((R/'base.py').read_text(encoding='utf8')); exec((R/'var.py').read_text(encoding='utf8'))
+base['h']=0; e=copy.deepcopy(base); e['cpts']=[{**e['cpts'][0],'nome':'X0'}]; c=C.normalizar(e)
+for f in (P.ajustes,P.perfil,P.solos,P.atribuir): f(t,c)
+P.ensaios(t,c,S); P.agua(t,c); P.cargas(t,c); P.geometria(t,c); ult=copy.deepcopy(base); print('preenchido')
+for n,a,b in (('r12',.5,.6),('r17',.4,.68),('r25',.3,.75),('r4',.25,1.0),('r6',.2,1.2)): var(n,estaca={"secao":"retangular","tipo":"pre_cravada","a":a,"b":b})

@@ -45,7 +45,7 @@ def perfil(c, r, arq):
     e, zf = c["estaca"], fundo(c, r)
     zc = r["zt"] - e["v"]
     topo = min(0.0, zc) - .09 * zf
-    fig, (ax, aq) = plt.subplots(1, 2, figsize=(6.3, 6.0), sharey=True, gridspec_kw={"width_ratios": [1.25, 1], "wspace": .16})
+    fig, (ax, aq) = plt.subplots(1, 2, figsize=(6.3, 4.9), sharey=True, gridspec_kw={"width_ratios": [1.25, 1], "wspace": .16})
     for i, k in enumerate(c["camadas"]):
         a, b = k["z_topo"], min(k["z_base"], zf)
         ax.fill_between([0, 10], a, b, color=cor_solo(c, i), lw=0, alpha=.8)
@@ -56,7 +56,10 @@ def perfil(c, r, arq):
         ax.plot([0, 10], [0, 0], "--", color="#2e7d32", lw=1.2, zorder=4)
         ax.text(9.9, 0, "terreno do ensaio", color="#2e7d32", ha="right", va="bottom", fontsize=8.5)
     for k in c["camadas"]:
-        ax.text(9.8, k["z_topo"] + .012 * zf, k["nome"], ha="right", va="top", fontsize=8.5, zorder=6)
+        zt = k["z_topo"] + .012 * zf
+        if c["na"] is not None and zt - .005 * zf < c["na"] < zt + .05 * zf:       # o rótulo desce para não cruzar a linha d'água
+            zt = c["na"] + .012 * zf
+        ax.text(9.8, zt, k["nome"], ha="right", va="top", fontsize=8.5, zorder=6)
     ax.plot([0, 10], [c["h"]] * 2, color=ESCURO, lw=1.7, zorder=4)
     if c["na"] is not None and c["na"] < zf:
         ax.plot([0, 10], [c["na"]] * 2, color=AGUA, lw=1.3, ls="--", zorder=4)

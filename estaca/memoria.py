@@ -16,7 +16,7 @@ REFS = ["ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. **NBR 6122**: projeto e ex
 NEN = "NEDERLANDS NORMALISATIE-INSTITUUT. **NEN 6743**: berekeningsmethode voor funderingen op palen: drukpalen. Delft: NEN, 1991."
 EN2 = "EUROPEAN COMMITTEE FOR STANDARDIZATION. **EN 1997-2**: Eurocode 7: geotechnical design: part 2: ground investigation and testing. Brussels: CEN, 2007."
 EN1 = "EUROPEAN COMMITTEE FOR STANDARDIZATION. **EN 1997-1**: Eurocode 7: geotechnical design: part 1: general rules. Brussels: CEN, 2004."
-LCPC = "BUSTAMANTE, M.; GIANESELLI, L. Pile bearing capacity prediction by means of static penetrometer CPT. *In*: EUROPEAN SYMPOSIUM ON PENETRATION TESTING, 2., 1982, Amsterdam. **Proceedings** [...]. Rotterdam: Balkema, 1982. p. 493-500."
+LCPC = "BUSTAMANTE, M.; GIANESELLI, L. Pile bearing capacity prediction by means of static penetrometer CPT. In: EUROPEAN SYMPOSIUM ON PENETRATION TESTING, 2., 1982, Amsterdam. **Proceedings** [...]. Rotterdam: Balkema, 1982. p. 493-500."
 SCH = "SCHMERTMANN, J. H. **Guidelines for cone penetration test**: performance and design. Washington, DC: Federal Highway Administration, 1978. (Report FHWA-TS-78-209)."
 METODO = {"EN 1997-2": "EN 1997-2 (anexo D.7)", "NEN 6743": "NEN 6743", "LCPC": "LCPC (Bustamante e Gianeselli)", "Schmertmann": "Schmertmann"}
 
@@ -164,8 +164,10 @@ def documento(c, r, figs, geo=None, comp=None):
             d.p(f"Camada deslizante com coesão {br(c['c_desl'], 1)} kPa, do terreno acabado até NSF = {br(c['nsf'])} m.")
             d.tab(["Camada", "z (m)", "atrito (kPa)", "Fs,nk (kN)"], [[k["solo"], f"{br(k['a'])} a {br(k['b'])}", br(k["f"], 1), br(k["F"], 1)] for k in neg["linhas"]], titulo="Atrito negativo")
         else:
-            d.eq(r"F_{s,nk}=O\sum h_i\,K_{0,i}\,\tan\delta_i\,\sigma'_{v,i}\qquad K_0=1-\sin\varphi\qquad\delta=0{,}75\,\varphi\qquad K_0\tan\delta\geq 0{,}25")
-            d.tab(["Camada", "z (m)", "K0·tan δ", "σ'v média (kPa)", "Fs,nk (kN)"], [[k["solo"], f"{br(k['a'])} a {br(k['b'])}", br(k["kt"], 3), br(k["sv"], 1), br(k["F"], 1)] for k in neg["linhas"]],
+            d.eq(r"F_{s,nk}=O\sum h_i\,K_{0,i}\,\tan\delta_i\,\sigma'_{v,i}")
+            d.eq(r"K_0=1-\sin\varphi\qquad\delta=0{,}75\,\varphi\qquad K_0\tan\delta\geq 0{,}25")
+            fi = {k["nome"]: k["phi"] for k in c["camadas"]}
+            d.tab(["Camada", "z (m)", "φ (°)", "K0·tan δ", "σ'v média (kPa)", "Fs,nk (kN)"], [[k["solo"], f"{br(k['a'])} a {br(k['b'])}", br(fi[k["solo"]], 1), br(k["kt"], 3), br(k["sv"], 1), br(k["F"], 1)] for k in neg["linhas"]],
                   f"σ'v com a sobrecarga de {br(c['q'], 1)} kPa e γw = {br(GAMA_W, 0)} kN/m³.", "Atrito negativo")
         d.p(f"Fs,nk = {br(neg['F'], 1)} kN. O atrito positivo só conta abaixo de PSF = {br(c['psf'])} m.")
     _verificacao(d, c, r)

@@ -109,7 +109,7 @@ def ponta(c, cpt, g, zb):
         r.update(k)
         q1, q2 = (k["qI"] + k["qII"]) / 2, k["qIII"]
         qu = (q1 + q2) / 2
-        r["alfa_p"] = e["alfa_p"] if e["alfa_p"] is not None else 1.0
+        r["alfa_p"] = e["alfa_p"] if e["alfa_p"] is not None else T.alfa_p_lcpc(e["tipo"], solo["tipo"], qu)
         if gran:                                   # gráfico de Schmertmann: OCR 1; 2 a 4; 6 a 10
             r["red_ocr"] = T.interp([(1, 1.0), (2, 2 / 3), (4, 2 / 3), (6, 0.5)], solo["ocr"])
         r.update(q1=q1, q2=q2, qupr=qu)
@@ -195,8 +195,19 @@ def atrito_negativo(c, g, zt):
     return {"linhas": linhas, "F": F}
 
 
-def recalque(c, g, Rb, Rs, Fs, L):
+def divisor(c, V, n):
+    """Divisor das resistências antes de entrar nos gráficos de recalque, como no GEO5: ξ3 na EN 1997-2, 1/ξ na NEN 6743 e k em qualquer caso."""
+    f = c["k_rec"]
+    if V["tipo"] == "EN":
+        f *= V["xi3"]
+    if c["metodo"] == "NEN 6743":
+        f /= T.xi_nen(n)
+    return f
+
+
+def recalque(c, g, Rb, Rs, Fs, L, div=1.0):
     """Curva carga-recalque pelos gráficos da NEN 6743 e recalque para a carga de serviço."""
+    Rb, Rs = Rb / div, Rs / div
     k = T.ESTACAS[c["estaca"]["tipo"]][7]
     EA = c["estaca"]["E"] * 1e6 * g["A_fuste"]            # E em GPa
 
@@ -225,15 +236,16 @@ def recalque(c, g, Rb, Rs, Fs, L):
     return r
 
 
-def calcular(c):
+def calcular(c, geo5=False):
+    """geo5: na conferência, o fuste usa o qc sem a redução da escavação, como faz o Pile CPT."""
     e = c["estaca"]
     g = secao(e)
     zt, zb = c["h"], c["h"] + e["L"]
     ens = []
-    for cp in c["cpts"]:
-        cp = reduzir(c, cp)
+    for cru in c["cpts"]:
+        cp = reduzir(c, cru)
         pb = ponta(c, cp, g, zb)
-        fu = fuste(c, cp, g, zt, zb)
+        fu = fuste(c, cru if geo5 else cp, g, zt, zb)
         fim = cp["pontos"][-1][0] + cp["dh"]
         ens.append({"nome": cp["nome"], "curva": cp["curva"], "chi": cp["chi"](zb) if "chi" in cp else None, "ponta": pb, "fuste": fu, "camadas": por_camada(fu["fatias"], c["metodo"] == "Schmertmann"), "Rb": pb["R"], "Rs": fu["R"], "R": pb["R"] + fu["R"],
                     "curto": zb + 4 * g["Deq"] > fim + 1e-6 and c["metodo"] != "LCPC" or zb + 1.5 * g["Deq"] > fim + 1e-6, "fim": fim})
@@ -256,7 +268,8 @@ def calcular(c):
         V.update(xi3=x3, xi4=x4, Rcd=Rcd, por_min=m1, por_med=m2, Rd=min(m1, m2) / v["gama_cal"])
         V["ok"] = F <= V["Rd"] + 1e-9
     V["F"], V["uso"] = F, F / V["Rd"] if V["Rd"] else math.inf
-    rec = recalque(c, g, media["Rb"], media["Rs"], c["Fs"] + (neg["F"] if neg else 0.0), e["L"] + e["v"])
+    rec = recalque(c, g, media["Rb"], media["Rs"], c["Fs"] + (neg["F"] if neg else 0.0), e["L"] + e["v"], divisor(c, V, n))
+    rec["div"] = divisor(c, V, n)
     s = rec["servico"]
     rec["ok"] = None if c["w_adm"] is None else bool(s and s["w"] <= c["w_adm"] + 1e-9)
     avisos = [f"O ensaio {x['nome']}" + f" acaba em {x['fim']:.2f}".replace(".", ",") + " m, antes do fim da zona que influi na ponta: abaixo disso o cálculo repete a última leitura." for x in ens if x["curto"]]

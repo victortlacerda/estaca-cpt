@@ -41,16 +41,25 @@ def xi(n):
     return XI[max(k for k in XI if k <= n)]
 
 
+XI_NEN = {1: 0.75, 2: 0.78, 3: 0.80, 4: 0.82, 5: 0.83, 10: 0.85}   # A CONFERIR no GEO5
+
+
+def xi_nen(n):
+    """ξ da NEN 6743 para uma estaca, pelo número de ensaios."""
+    return XI_NEN[max(k for k in XI_NEN if k <= n)]
+
+
 FORMA_S = [(1, 1.0), (1.5, 0.87), (2, 0.80), (2.5, 0.755), (3, 0.72), (4, 0.68), (5, 0.665), (6, 0.655), (7, 0.645), (8, 0.63)]
 
-# recalque da ponta em % de Deq (base) e em mm (fuste) para F/Fmáx de 0 a 100 %; lidos dos gráficos da NEN 6743 na ajuda do GEO5
+# recalque da ponta em % de Deq (base) e em mm (fuste) para F/Fmáx de 0 a 100 %: gráficos da NEN 6743, com os nós ajustados
+# aos relatórios do GEO5 (cargas de 4 a 97 % da resistência). Classe 1 cravada, 2 hélice contínua, 3 escavada.
+_P8 = (0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100)
 _PB = (0, 10, 20, 30, 40, 50, 60, 70, 80, 85, 90, 95, 100)
-BASE = {1: (0, 0, .04, .24, .66, 1.15, 1.9, 2.88, 4.29, 5.2, 6.4, 8.0, 10), 2: (0, .04, .4, .97, 1.73, 2.83, 4.29, 6.2, 8.85, 10.6, 12.8, 15.7, 20),
-        3: (0, .44, 1.19, 2.12, 3.23, 4.6, 6.28, 8.3, 10.97, 12.6, 14.5, 16.9, 20)}
-FUSTE = {1: (0, 0, .06, .31, .64, 1.15, 1.92, 2.92, 4.34, 5.2, 6.4, 7.9, 10), 2: (0, .59, 1.42, 2.35, 3.5, 4.78, 6.37, 8.36, 10.9, 12.5, 14.4, 17.2, 25)}
+BASE = {1: list(zip(_PB, (0, 0, .04, .24, .66, 1.15, 1.9, 2.88, 4.29, 5.2, 6.4, 8.0, 10))),
+        2: list(zip(_P8, (0, .45, .9, 1.95, 3.0, 5.0, 7.4, 12, 20))), 3: list(zip(_P8, (0, 1.0, 2.0, 3.3, 4.6, 7.0, 9.8, 14, 20)))}
+FUSTE = {1: list(zip(_PB, (0, 0, .06, .31, .64, 1.15, 1.92, 2.92, 4.34, 5.2, 6.4, 7.9, 10))),
+         2: list(zip(_P8, (0, 1.0, 2.0, 3.3, 4.7, 6.6, 9.0, 13, 25)))}
 FUSTE[3] = FUSTE[2]
-BASE = {k: list(zip(_PB, v)) for k, v in BASE.items()}
-FUSTE = {k: list(zip(_PB, v)) for k, v in FUSTE.items()}
 
 
 def alfa_s(metodo, estaca, solo, qc, prof_rel):

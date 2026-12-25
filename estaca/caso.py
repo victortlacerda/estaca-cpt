@@ -206,4 +206,7 @@ def normalizar(e):
     c["verificacao"] = r
     c["k_rec"] = num(e.get("k_rec") or 1, "k: redução da curva carga-recalque (de 1 a 3)", 1)
     c["w_adm"] = num(e.get("w_adm"), "Recalque admissível", 0, True, opcional=True)
+    from .calculo import secao
+    if c["estaca"]["L"] <= 8 * secao(c["estaca"])["Deq"]:
+        raise ErroCaso("O comprimento da estaca no solo tem de passar de 8 diâmetros equivalentes da base (regra do GEO5 para a zona da ponta)")
     return c

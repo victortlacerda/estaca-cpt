@@ -11,7 +11,7 @@ from pathlib import Path
 from .. import tabelas as T
 from . import driver as G
 from . import gef, trava
-from .tela import Tela
+from .tela import Tela, mostrado
 
 METODO = {"EN 1997-2": 0, "NEN 6743": 1, "LCPC": 2, "Schmertmann": 3}                # Analysis type
 VERIF = {"FS": 0, "LS": 1, "EN": 3}                                                 # Verification methodology
@@ -176,6 +176,8 @@ def cargas(t, c):
     cs = t.campos()
     t.digitar(cs[0], c["Fsd"])
     t.digitar(cs[1], c["Fs"])
+    if c["nsf"]:
+        t.digitar(cs[2], c["q"])
 
 
 def geometria(t, c):
@@ -209,6 +211,15 @@ def agua(t, c):
     t.marcar("Ground water", c["na"] is not None)
     if c["na"] is not None:
         t.digitar(t.campos()[0], c["na"])
+    if c["nsf"]:
+        nsf, psf = t.campos()[-2:]                                                 # PSF primeiro: o GEO5 não aceita NSF abaixo dele
+        t.digitar(psf, max(c["psf"], mostrado(nsf) or 0))
+        t.digitar(nsf, c["nsf"])
+        t.digitar(psf, c["psf"])
+        t.lista(t.ctrl("TEnvDropDown")[0], 0 if c["c_desl"] is None else 1)
+        if c["c_desl"] is not None:
+            time.sleep(0.5)
+            t.digitar(t.campos()[-1], c["c_desl"])
 
 
 # ------------------------------------------------------------------ relatório
@@ -223,6 +234,9 @@ def _v(sim, txt):
 
 
 def ler_relatorio(txt):
+    m = re.search(r"\nError : ([^\n]+)", txt)
+    if m:
+        raise G.ErroGeo5("O Pile CPT recusou o caso: " + m.group(1))
     a, s = txt.find("\nBearing capacity calculation"), txt.find("\nSettlement calculation")
     if a < 0 or s < 0:
         raise G.ErroGeo5("O relatório do Pile CPT veio sem Bearing capacity ou Settlement")
@@ -276,3 +290,53 @@ def conferir_entrada(c, txt):
             ruim.append("ensaio " + k["nome"])
     if ruim:
         raise G.ErroGeo5("O Pile CPT não recebeu os dados do caso (" + "; ".join(ruim) + "). Rode de novo sem usar o teclado e o mouse.")
+
+
+def rodar(c, r, destino, pasta_exe=None, log=print):
+    """Preenche, calcula e devolve os resultados lidos do relatório, com os prints das telas."""
+    destino = Path(destino)
+    destino.mkdir(parents=True, exist_ok=True)
+    fotos = {}
+    with trava.usar(log):
+        g = G.Geo5("pile_cpt", log=log, **({"pasta": pasta_exe} if pasta_exe else {}))
+
+        def foto(nome):
+            try:
+                from .foto import foto as tirar
+                im = tirar(g.main.handle)
+                im.crop((8, 8, im.width - 8, im.height - 8)).save(destino / f"geo5_{nome}.png")
+                fotos[nome] = str(destino / f"geo5_{nome}.png")
+            except Exception as x:  # noqa: BLE001
+                log(f"  (print {nome} não saiu: {x})")
+        try:
+            g.abrir()
+            t = Tela(g)
+            for nome, passo in (("Settings", ajustes), ("Profile", perfil), ("Soils", solos), ("Assign", atribuir)):
+                log("Preenchendo " + nome)
+                passo(t, c)
+            log("Preenchendo CPT, GWT, Construction e Geometry")
+            ensaios(t, c, destino)
+            foto("cpt")
+            agua(t, c)
+            cargas(t, c)
+            geometria(t, c)
+            foto("geometria")
+            log("Bearing capacity e Settlement")
+            for quadro, nome in (("Bearing capacity", "capacidade"), ("Settlement", "recalque")):
+                t.ir(quadro)
+                time.sleep(1.2)
+                t.erro()
+                foto(nome)
+            arq = g.exportar_relatorio(destino / "pile_cpt_relatorio.txt")
+            try:
+                g.salvar_como(destino / "pile_cpt.gpn")
+            except Exception as x:  # noqa: BLE001
+                log(f"  (projeto do GEO5 não salvo: {x})")
+        except Exception:
+            foto("erro")
+            raise
+        finally:
+            g.fechar()
+    txt = G.ler_relatorio(arq)
+    conferir_entrada(c, txt)
+    return {**ler_relatorio(txt), "fotos": fotos, "relatorio": str(arq)}

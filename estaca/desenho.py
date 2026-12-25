@@ -72,7 +72,10 @@ def croqui(c, r):
         linha(xs, Y(0), xe, Y(0), VERDE, 1.3, 'stroke-dasharray="6 3"')
     linha(xs, Y(c["h"]), xe, Y(c["h"]), "#7a1f1f", 2)
     for cm in c["camadas"]:
-        s.append(f'<text x="{xe - 6}" y="{Y(cm["z_topo"]) + 14:.1f}" text-anchor="end">{escape(cm["nome"])}</text>')
+        yt = Y(cm["z_topo"]) + 14
+        if c["na"] is not None and yt - 14 < Y(c["na"]) < yt + 4:                  # o rótulo desce para não cruzar a linha d'água
+            yt = Y(c["na"]) + 13
+        s.append(f'<text x="{xe - 6}" y="{yt:.1f}" text-anchor="end">{escape(cm["nome"])}</text>')
     if c["na"] is not None and c["na"] < zf:
         y = Y(c["na"])
         linha(xs, y, xe, y, "#257de0", 1.5, 'stroke-dasharray="9 4"')

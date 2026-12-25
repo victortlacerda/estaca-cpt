@@ -4,9 +4,16 @@ Settings (Brasil, metodologia, Analysis type), Profile, Soils, Assign, CPT (Impo
 Bearing capacity e Settlement. No fim, File > Print document em texto; o programa confere que o relatório tem os dados do caso."""
 from __future__ import annotations
 
+import os
 import re
 import time
 from pathlib import Path
+
+import win32api
+import win32con
+import win32gui
+import win32process
+from pywinauto.keyboard import send_keys
 
 from .. import tabelas as T
 from . import driver as G
@@ -149,7 +156,34 @@ def atribuir(t, c):
         t.erro()
 
 
+def _um_nucleo(janela, sim):
+    """Prende o GEO5 a um núcleo do processador, ou solta."""
+    pid = win32process.GetWindowThreadProcessId(janela)[1]
+    h = win32api.OpenProcess(0x0600, False, pid)                                    # consultar e alterar informações
+    try:
+        win32process.SetProcessAffinityMask(h, 1 << 2 if sim and (os.cpu_count() or 1) > 2 else win32process.GetProcessAffinityMask(h)[1])
+    finally:
+        h.Close()
+
+
 def ensaios(t, c, destino):
+    """Importa os ensaios. A janela "Adding or updating tests" às vezes não fecha: o cálculo em paralelo acaba antes de ela estar
+    pronta. Com o GEO5 em um só núcleo isso não ocorreu; se ocorrer, a janela é fechada e a importação, repetida."""
+    for tentativa in range(3):
+        _um_nucleo(t.g.main.handle, True)
+        try:
+            return _importar(t, c, destino)
+        except G.ErroGeo5 as x:
+            w = t.g._visivel("TEnvProgressDlg")
+            if "progresso" not in str(x) or w is None or tentativa == 2:
+                raise
+            win32gui.PostMessage(w.handle, win32con.WM_SYSCOMMAND, win32con.SC_CLOSE, 0)   # descarta só esta importação
+            time.sleep(3)
+        finally:
+            _um_nucleo(t.g.main.handle, False)
+
+
+def _importar(t, c, destino):
     t.ir("CPT")
     w = _abre(t, lambda: t.botao("Import").click(), "Import (CPT)")
     for i, k in enumerate(c["cpts"], 1):
@@ -165,7 +199,9 @@ def ensaios(t, c, destino):
     ok = t.botao("OK", t.janela(10, "Import (CPT)"))
     ok.set_focus()
     time.sleep(0.4)
-    ok.type_keys("{ENTER}", set_foreground=True)              # com clique por mensagem o GEO5 trava em "Adding or updating tests"
+    time.sleep(0.4)
+    send_keys("{ENTER}")                                      # tecla solta: ligado à fila de mensagens do GEO5 (clique ou type_keys), ele trava em "Adding or updating tests"
+    time.sleep(1.5)
     t.esperar_progresso()
     t.erro()
 

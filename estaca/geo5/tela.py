@@ -75,7 +75,7 @@ class Tela:
                     return
         raise G.ErroGeo5(f"O quadro {nome} não abriu (aberto: {self.aberto()[0]})")
 
-    def esperar_progresso(self, limite=120):
+    def esperar_progresso(self, limite=25):
         """Espera a janela de progresso fechar: mexer na tela com ela aberta trava a importação dos ensaios."""
         t0 = quieto = time.time()
         while time.time() - quieto < 1.2:

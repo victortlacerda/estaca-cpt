@@ -56,6 +56,10 @@ class Tela:
     def ir(self, nome):
         """Abre o quadro pelo painel Frames, à direita, e confere o título."""
         for _ in range(4):
+            w = self.janela(0.1)
+            if w is not None:                                    # clicar com uma janela aberta derruba o GEO5
+                self.erro()
+                raise G.ErroGeo5(f"A janela {w.window_text()} ficou aberta")
             sc = [c for c in self.g.main.descendants() if c.class_name() == "TEnvToolPane" and c.window_text().strip() == "Frames"]
             sc = [c for p in sc for c in p.descendants() if c.class_name() == "TEnvToolScroller"]
             if sc:
@@ -96,9 +100,11 @@ class Tela:
         return [c for c in self.ctrl("TEnvTextInputControl", raiz) if c.is_enabled() or not ativos]
 
     def botao(self, texto, raiz=None):
-        for c in self.ctrl("TEnvButton", raiz):
-            if c.window_text().replace("&", "").strip() == texto:
-                return c
+        for _ in range(30):                                       # o quadro é redesenhado depois de cada escolha
+            for c in self.ctrl("TEnvButton", raiz):
+                if c.window_text().replace("&", "").strip() == texto:
+                    return c
+            time.sleep(0.3)
         raise G.ErroGeo5(f"Não achei o botão {texto}")
 
     def marcar(self, texto, ligado, raiz=None):

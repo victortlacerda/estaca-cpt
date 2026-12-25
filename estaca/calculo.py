@@ -65,13 +65,18 @@ def reduzir(c, cpt):
     return {**cpt, "curva": cone.Curva(cpt["curva"].z, [a * b for a, b in zip(cpt["curva"].v, f)]), "atrito": cpt["atrito"], "chi": cone.Curva(cpt["curva"].z, f)}
 
 
-def fatias(c, topo, base, passo):
-    """Fatias do fuste entre topo e base, quebradas nas leituras do ensaio e nas camadas."""
-    marcas = {topo, base} | {k["z_base"] for k in c["camadas"] if topo < k["z_base"] < base}
-    n = max(1, math.ceil((base - topo) / passo - 1e-9))
-    marcas |= {topo + (base - topo) * i / n for i in range(n + 1)}
-    zs = sorted(marcas)
-    return [(a, b) for a, b in zip(zs, zs[1:]) if b - a > 1e-9]
+def nos(c, qc, topo, base, extra=()):
+    """Nós do fuste, como no GEO5: leituras do ensaio, mudanças de camada e os pontos em que qc cruza 2 MPa."""
+    zs = sorted({topo, base} | {z for z in extra if topo < z < base} | {z for z in qc.z if topo < z < base} | {k["z_base"] for k in c["camadas"] if topo < k["z_base"] < base})
+    out = [zs[0]]
+    for a, b in zip(zs, zs[1:]):
+        if b - a < 1e-7:
+            continue
+        u, v = qc(a), qc(b)
+        if (u - 2) * (v - 2) < 0:
+            out.append(a + (b - a) * (2 - u) / (v - u))
+        out.append(b)
+    return out
 
 
 def ponta(c, cpt, g, zb):
@@ -84,8 +89,7 @@ def ponta(c, cpt, g, zb):
     r = {"solo": solo["nome"], "tipo": solo["tipo"], "s": 1.0, "beta": 1.0, "red_ocr": 1.0}
     if m in ("EN 1997-2", "NEN 6743"):
         lim = 2.0 if e["tipo"] == "helice" and c["cpt_antes"] else None
-        acima = 8 * D if g["circular"] or g["razao"] <= 1.5 else 8 * min(e["bb"], e["ab"]) if g["alargada"] else 8 * min(e["a"], e["b"])
-        k = cone.koppejan(qc, zb, D, acima=acima, limite_iii=lim)
+        k = cone.koppejan(qc, zb, D, limite_iii=lim)
         r.update(k)
         r["alfa_p"] = e["alfa_p"] if e["alfa_p"] is not None else T.ESTACAS[e["tipo"]][4]
         r["s"] = 1.0 if g["circular"] else T.interp(T.FORMA_S, g["razao"])
@@ -116,38 +120,36 @@ def ponta(c, cpt, g, zb):
 
 
 def fuste(c, cpt, g, zt, zb):
-    """Atrito do fuste em um ensaio: fatias de até 0,10 m, com αs da camada."""
+    """Atrito do fuste em um ensaio: p em cada nó, com αs da camada logo abaixo dele, e média entre nós vizinhos."""
     e, m = c["estaca"], c["metodo"]
     d = g["deq"]
     topo = max(zt, c["psf"] or 0.0)                       # com atrito negativo, só abaixo do nível PSF
-    out, R = [], 0.0
-    corpo = zb - g["h_base"] if g["alargada"] else zb
-    for a, b in fatias(c, topo, zb, 0.10):
-        z = (a + b) / 2
-        k, q = camada_em(c, z), cpt["curva"].media(a, b)
-        per = g["O_base"] if z > corpo else g["O_fuste"]
-        prof = (z - zt) / d
+
+    def no(z):
+        k, q, fs, prof, lim = camada_em(c, z + 1e-6), cpt["curva"](z), cpt["atrito"](z), (z - zt) / d, None
         if m == "Schmertmann":
-            fs = cpt["atrito"].media(a, b)
             if k["tipo"] in T.GRANULARES:
-                al = k["alfa_s"] if k["alfa_s"] is not None else c["K"] * (0.5 if prof < 8 else 1.0)
+                al = k["alfa_s"] if k["alfa_s"] is not None else c["K"] * (0.5 if prof < 8 - 1e-9 else 1.0)
             elif k["alfa_s"] is not None:
                 al = k["alfa_s"]
             else:
                 al = 0.0 if k["tipo"] == "turfa" else T.interp(T.TOMLINSON["aco" if e["material"] == "aco" else "outros"], fs)
-            p = al * fs
-            lim = None
-        else:
-            al, lim = T.alfa_s(m, e["tipo"], k["tipo"], q, prof)
-            if k["alfa_s"] is not None:
-                al = k["alfa_s"]
-            qa = min(q, 15.0) if m != "LCPC" and k["tipo"] in T.GRANULARES else q
-            p = al * qa * 1000
-            if lim is not None:
-                p = min(p, lim)
-        dR = p * per * (b - a)
+            return {"alfa": al, "p": al * fs, "teto": None, "qc": q, "fs": fs}
+        al, lim = T.alfa_s(m, e["tipo"], k["tipo"], q, prof)
+        if k["alfa_s"] is not None:
+            al = k["alfa_s"]
+        p = al * (min(q, 15.0) if m != "LCPC" and k["tipo"] in T.GRANULARES else q) * 1000
+        return {"alfa": al, "p": p if lim is None else min(p, lim), "teto": lim, "qc": q, "fs": fs}
+    out, R = [], 0.0
+    oito = (zt + 8 * d - 1e-6, zt + 8 * d) if m == "Schmertmann" else ()             # K passa de 0,5 para 1 a 8 diâmetros
+    zs = nos(c, cpt["curva"], topo, zb, oito) if topo < zb else []
+    ns = [no(z) for z in zs]
+    for a, b, u, v in zip(zs, zs[1:], ns, ns[1:]):
+        p = (u["p"] + v["p"]) / 2
+        dR = p * g["O_fuste"] * (b - a)                    # o GEO5 usa o perímetro do fuste também na altura da base alargada
         R += dR
-        out.append({"a": a, "b": b, "solo": k["nome"], "qc": q, "fs": cpt["atrito"].media(a, b), "alfa": al, "p": p, "teto": lim, "dR": dR, "acum": R})
+        out.append({"a": a, "b": b, "solo": camada_em(c, (a + b) / 2)["nome"], "qc": (u["qc"] + v["qc"]) / 2, "fs": (u["fs"] + v["fs"]) / 2, "alfa": u["alfa"], "p": p,
+                    "teto": u["teto"], "dR": dR, "acum": R})
     return {"fatias": out, "R": R}
 
 

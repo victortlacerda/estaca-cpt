@@ -204,6 +204,6 @@ def normalizar(e):
         if v.get("xi_modo") == "informado":
             r["xi3"], r["xi4"] = num(v.get("xi3"), "ξ3", 0, True), num(v.get("xi4"), "ξ4", 0, True)
     c["verificacao"] = r
-    c["k_rec"] = num(e.get("k_rec") or 1, "k: redução da curva carga-recalque", 0, True)
+    c["k_rec"] = num(e.get("k_rec") or 1, "k: redução da curva carga-recalque (de 1 a 3)", 1)
     c["w_adm"] = num(e.get("w_adm"), "Recalque admissível", 0, True, opcional=True)
     return c

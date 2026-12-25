@@ -63,9 +63,11 @@ perto(r["ensaios"][0]["Rs"], min(.010 * 8000, 80) * O * 10)
 # Schmertmann: metade de K até 8 diâmetros
 _, r = rodar(metodo="Schmertmann")
 perto(r["ensaios"][0]["Rs"], .8 * 40 * O * (10 - 1.6))
-# quadrada: s = 0,80 no gráfico da ajuda
+# quadrada: s = 1; retangular com b = 2a: s = 0,80
 _, r = rodar(estaca={"secao": "retangular", "tipo": "pre_cravada", "material": "concreto", "a": .4, "b": .4, "L": 10, "E": 30})
-perto(r["ensaios"][0]["Rb"], .8 * 8000 * .16)
+perto(r["ensaios"][0]["Rb"], 8000 * .16)
+_, r = rodar(estaca={"secao": "retangular", "tipo": "pre_cravada", "material": "concreto", "a": .3, "b": .6, "L": 10, "E": 30})
+perto(r["ensaios"][0]["Rb"], .8 * 8000 * .18)
 # estados limites e EN com ξ de um ensaio
 _, r = rodar(verificacao={"tipo": "LS", "gama_b": 1.5, "gama_s": 1.2})
 perto(r["verif"]["Rd"], 8000 * A / 1.5 + 800 * O / 1.2)

@@ -4,15 +4,18 @@ Settings (Brasil, metodologia, Analysis type), Profile, Soils, Assign, CPT (Impo
 Bearing capacity e Settlement. No fim, File > Print document em texto; o programa confere que o relatório tem os dados do caso."""
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 
+from .. import tabelas as T
 from . import driver as G
 from . import gef, trava
 from .tela import Tela
 
 METODO = {"EN 1997-2": 0, "NEN 6743": 1, "LCPC": 2, "Schmertmann": 3}                # Analysis type
 VERIF = {"FS": 0, "LS": 1, "EN": 3}                                                 # Verification methodology
+REDUZ = "Reduce q_c III to 2 MPa"
 SECAO = {"circular": 0, "retangular": 1, "circular_alargada": 2, "retangular_alargada": 3}
 MATERIAL = {"madeira": 0, "concreto": 1, "aco": 2}
 TIPO = {k: i for i, k in enumerate(("aco_cravada", "pre_cravada", "franki", "madeira", "vibrada", "parafuso_moldada", "parafuso_pre", "parafuso_moldada_inj",
@@ -30,9 +33,9 @@ def _fechou(t, titulo, limite=10):
 
 
 def _abre(t, clicar, titulo):
-    for _ in range(3):
+    for _ in range(2):
         clicar()
-        w = t.janela(8, titulo)
+        w = t.janela(25, titulo)                               # com o PC ocupado a janela demora; clicar de novo antes derruba o GEO5
         if w is not None:
             time.sleep(0.5)
             return w
@@ -41,14 +44,36 @@ def _abre(t, clicar, titulo):
 
 
 def ajustes(t, c):
-    v = c["verificacao"]
     t.ir("Settings")
-    w = _abre(t, lambda: t.botao("Select\rsettings").click(), "settings")
-    t.ctrl("TEnvSelectionGrid", w)[0].click(coords=(120, 29))                      # primeira linha: Brasil
+    w = _abre(t, lambda: t.botao("Select\rsettings").click(), "Settings list")
+    t.ctrl("TEnvDataGrid", w)[0].click(coords=(120, 29))                      # primeira linha: Brasil
     time.sleep(0.4)
     t.botao("OK", w).click()
     time.sleep(1.2)
     t.erro()
+    metodologia(t, c)
+    t.marcar("Carry out soil classification", False)
+    t.marcar("Consider negative skin friction", bool(c["nsf"]))
+    dirr = t.raiz.rectangle().left + 690                                           # coluna da direita do quadro
+
+    def direita(classe):
+        return [x for x in t.ctrl(classe) if x.rectangle().left > dirr and x.is_enabled()]
+    if c["metodo"] == "Schmertmann":
+        t.digitar(direita("TEnvTextInputControl")[0], c["K"])
+    v = c["verificacao"]
+    if v["tipo"] == "EN":
+        i = 1 if c["metodo"] == "Schmertmann" else 0
+        t.digitar(direita("TEnvTextInputControl")[i], v["gama_cal"])
+        t.lista(direita("TEnvDropDown")[-1], 0 if v["xi3"] is None else 1)
+        time.sleep(0.5)
+        if v["xi3"] is not None:
+            for campo, n in zip(direita("TEnvTextInputControl")[i + 1:], ("xi3", "xi4")):
+                t.digitar(campo, v[n])
+        t.marcar(next(x.window_text().strip() for x in t.ctrl("TEnvCheckBox") if "rigid" in x.window_text()), v["rigida"])
+
+
+def metodologia(t, c):
+    v = c["verificacao"]
     w = _abre(t, lambda: t.botao("Edit").click(), "Edit current settings")
     ds = t.ctrl("TEnvDropDown", w)
     t.lista(ds[0], VERIF[v["tipo"]])
@@ -61,10 +86,7 @@ def ajustes(t, c):
         t.digitar(campo, x)
     t.botao("OK", w).click()
     _fechou(t, "Edit current settings")
-    t.marcar("Carry out soil classification", False)
-    t.marcar("Consider negative skin friction", bool(c["nsf"]))
-    if c["metodo"] == "Schmertmann":
-        t.digitar(t.campos()[-1], c["K"])
+    time.sleep(0.8)
 
 
 def perfil(t, c):
@@ -119,10 +141,8 @@ def atribuir(t, c):
     g = t.ctrl("TEnvDataGrid")[0]
     g.set_focus()
     for i in range(len(c["camadas"])):
-        g.click(coords=(60, 28 + 19 * i))
-        time.sleep(0.3)
-        g.click(coords=(200, 28 + 19 * i))
-        time.sleep(0.3)
+        g.click_input(coords=(100, 28 + 19 * i))                                   # clique real: o clique por mensagem não muda de linha
+        time.sleep(0.4)
         for k in ["%{DOWN}", "{HOME}"] + ["{DOWN}"] * (i + 1) + ["{ENTER}"]:
             g.type_keys(k, set_foreground=True)
             time.sleep(0.3)
@@ -142,7 +162,10 @@ def ensaios(t, c, destino):
         t.botao("OK", inf).click()
         _fechou(t, "Information")
         time.sleep(0.5)
-    t.botao("OK", t.janela(10, "Import (CPT)")).click()
+    ok = t.botao("OK", t.janela(10, "Import (CPT)"))
+    ok.set_focus()
+    time.sleep(0.4)
+    ok.type_keys("{ENTER}", set_foreground=True)              # com clique por mensagem o GEO5 trava em "Adding or updating tests"
     t.esperar_progresso()
     t.erro()
 
@@ -160,7 +183,96 @@ def geometria(t, c):
     t.ir("Geometry")
     t.lista(t.ctrl("TEnvDropDown")[0], SECAO[e["secao"]])
     time.sleep(0.5)
-    d = t.ctrl("TEnvDropDown")
-    t.lista(d[1], MATERIAL[e["material"]])
+    t.lista(t.ctrl("TEnvDropDown")[1], MATERIAL[e["material"]])
     t.lista(t.ctrl("TEnvDropDown")[2], TIPO[e["tipo"]])
-    time.sleep(0.4)
+    t.lista(t.ctrl("TEnvDropDown")[3], 0 if e["alfa_p"] is None else 1)
+    time.sleep(0.5)
+    cs = t.campos()
+    if e["alfa_p"] is not None:                                                    # o campo de αp é o mais alto da tela
+        t.digitar(cs[0], e["alfa_p"])
+        cs = cs[1:]
+    meio = min(x.rectangle().left for x in cs) + 100
+    esq, dirr = [x for x in cs if x.rectangle().left < meio], [x for x in cs if x.rectangle().left >= meio]
+    for campo, x in zip(esq, (e["L"], e["v"], c["h"])):
+        t.digitar(campo, x)
+    nomes = {"circular": ("d",), "retangular": ("a", "b"), "circular_alargada": ("d", "db", "hb"), "retangular_alargada": ("a", "b", "ab", "bb", "hb")}[e["secao"]]
+    if len(dirr) != len(nomes):
+        raise G.ErroGeo5(f"O quadro Geometry tem {len(dirr)} medidas de seção e o app esperava {len(nomes)}")
+    for campo, n in zip(dirr, nomes):
+        t.digitar(campo, e[n])
+    if any(x.window_text().strip() == REDUZ for x in t.ctrl("TEnvCheckBox")):      # só na hélice contínua
+        t.marcar(REDUZ, c["cpt_antes"])
+
+
+def agua(t, c):
+    t.ir("GWT + NSF")
+    t.marcar("Ground water", c["na"] is not None)
+    if c["na"] is not None:
+        t.digitar(t.campos()[0], c["na"])
+
+
+# ------------------------------------------------------------------ relatório
+def _f(x):
+    return float(x.replace(".", "").replace(",", ".")) if "," in x else float(x)
+
+
+def _v(sim, txt):
+    """Valor de uma linha 'descrição <tab> símbolo <tab> = <tab> valor'; vale a primeira que aparece."""
+    m = re.search(rf"(?:^|[\t ]){re.escape(sim)}\s*=\s*(-?[\d.,]*\d)", txt, re.M)
+    return _f(m.group(1)) if m else None
+
+
+def ler_relatorio(txt):
+    a, s = txt.find("\nBearing capacity calculation"), txt.find("\nSettlement calculation")
+    if a < 0 or s < 0:
+        raise G.ErroGeo5("O relatório do Pile CPT veio sem Bearing capacity ou Settlement")
+    cap, rec = txt[a:s], txt[s:]
+    fim = cap.find("Calculation of vertical bearing capacity - intermediate results skin")
+    ens = []
+    for b in re.split(r"\nIntermediate results CPT - ", cap[:fim if fim > 0 else None])[1:]:
+        ens.append({"nome": b.split("\n", 1)[0].strip(), "R": _v("Fr,max,i", b) or _v("Rc,i", b), "Rs": _v("Fr,max,shaft,i", b) or _v("Rs,i", b),
+                    "Rb": _v("Fr,max,base,i", b) or _v("Rb,i", b), "qI": _v("qcI,mean", b), "qII": _v("qcII,mean", b), "qIII": _v("qcIII,mean", b),
+                    "q1": _v("qc1", b), "q2": _v("qc2", b), "p": _v("pmax,base,red", b)})
+    res = cap[cap.rfind("Calculation of vertical pile bearing capacity - intermediate results"):]
+    m = re.search(r"Safety factor = ([\d.,]+\d)", res)
+    if "Limit state 2" in rec:                                 # método NEN 6743: vale o estado limite 2, com a carga de serviço
+        rec = rec[rec.find("Limit state 2"):]
+    ele = re.search(r"wel,d\s*=\s*([\d.,]+\d)", rec)
+    return {"ensaios": ens, "alfa_p": _v("αp", res), "s": _v("s", res), "beta": _v("β", res), "Rd": _v("Rcd", res) or _v("Fr,d", res), "FS": _f(m.group(1)) if m else None,
+            "xi3": _v("ξ3", res), "xi4": _v("ξ4", res), "ok": "is SATISFACTORY" in res, "Fs": _v("Fr,shaft,d", rec) or _v("Rs", rec), "Fb": _v("Fr,base,d", rec) or _v("Rb", rec),
+            "w_ponta": _v("wbase", rec), "w_el": _f(ele.group(1)) if ele else None, "w": _v("w1,d", rec)}
+
+
+def conferir_entrada(c, txt):
+    """O relatório tem de ser do caso: se uma tecla se perdeu, o app para em vez de comparar outra estaca."""
+    e, ruim = c["estaca"], []
+    ent = txt[:max(0, txt.find("\nBearing capacity calculation"))]
+
+    def bate(nome, rot, v):
+        m = re.search(rf"{rot}[^\n]*?=\s*(-?[\d.,]*\d)", ent)
+        if not m or abs(_f(m.group(1)) - round(v, 2)) > 0.0051:
+            ruim.append(f"{nome} = {m.group(1) if m else 'ausente'}")
+    bate("l", "Pile length in soil", e["L"])
+    bate("v", "Pile head offset", e["v"])
+    bate("h", "Depth of finished grade", c["h"])
+    bate("Fs,d", "Design load", c["Fsd"])
+    bate("Fs", "Service load", c["Fs"])
+    if c["na"] is not None:
+        bate("GWT", "Ground water table GWT", c["na"])
+    if e["secao"].startswith("circular"):
+        bate("d", "Pile diameter", e["d"])
+    m = re.search(r"Analysis type :\s*([^\n]+)", ent)
+    if not m or not m.group(1).strip().startswith(c["metodo"]):
+        ruim.append("Analysis type")
+    m = re.search(r"Type of pile :\s*([^\n]+)", ent)
+    if not m or re.sub(r"\W", "", m.group(1)) != re.sub(r"\W", "", T.ESTACAS[e["tipo"]][0]):
+        ruim.append("Type of pile")
+    perfil = ent[ent.find("Geological profile and assigned soils"):]
+    for k in c["camadas"]:
+        if not re.search(rf"\.\. [^\t]+\t{re.escape(k['nome'])}", perfil):
+            ruim.append("camada " + k["nome"])
+    for k in c["cpts"]:
+        if f"Test : {k['nome']}" not in ent:
+            ruim.append("ensaio " + k["nome"])
+    if ruim:
+        raise G.ErroGeo5("O Pile CPT não recebeu os dados do caso (" + "; ".join(ruim) + "). Rode de novo sem usar o teclado e o mouse.")

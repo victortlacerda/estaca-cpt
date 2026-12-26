@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import calculo, caso as C, desenho, fluxo, tabelas as T, planilha_ensaios as PE
+from . import calculo, caso as C, desenho, fluxo, otimizador, tabelas as T, planilha_ensaios as PE
 from .desenho import br
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -119,6 +119,8 @@ class Tratador(BaseHTTPRequestHandler):
                 return self._json({"ensaios": PE.ler_base64(d.get("arquivo"), "cpt", BOCA)})
             if u == "/api/calcular":
                 return self._json(resumo(d["caso"]))
+            if u == "/api/otimizar":
+                return self._json(otimizador.buscar(C.normalizar(d["caso"]), d["caso"].get("otimizador")))
             if u == "/api/ler_cpt":
                 pts = C.ler_cpt_texto(d["texto"])
                 if len(pts) < 2:

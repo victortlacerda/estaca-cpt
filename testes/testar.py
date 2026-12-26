@@ -107,4 +107,34 @@ for sec, dim in (("circular_alargada", {"d": .4, "db": .6, "hb": .5}), ("retangu
 for p in (RAIZ / "exemplos").glob("*.json"):
     calculo.calcular(caso.normalizar(json.loads(p.read_text(encoding="utf-8"))))
     feitos += 1
+# otimizador: fronteira e escolha com valores conhecidos; opções iguais ao cálculo normal; faixas erradas viram erro
+from estaca import otimizador as O_
+pts = [{"volume": v, "folga": f} for v, f in ((1, .1), (2, .5), (3, .6), (3, .4), (4, .55), (5, .7))]
+f_ = O_.fronteira(pts)
+assert [(t["volume"], t["folga"]) for t in f_] == [(1, .1), (2, .5), (3, .6), (5, .7)]
+assert O_.equilibrada(f_)["volume"] == 2 and O_.equilibrada(f_[:2]) is None      # ganhos: 0,417 em 2 e 0,333 em 3
+assert O_.equilibrada([{"volume": v, "folga": f} for v, f in ((1, 0), (2, .1), (3, 1))]) is None
+for p in sorted((RAIZ / "exemplos").glob("*.json")):
+    e_ = json.loads(p.read_text(encoding="utf-8"))
+    m_ = "d" if e_["estaca"]["secao"] == "circular" else "a"
+    B, L_ = e_["estaca"][m_], e_["estaca"]["L"]
+    o_ = {f"{m_}_min": B, f"{m_}_max": B + .2, f"{m_}_passo": .1, "L_min": L_ - 2, "L_max": L_, "L_passo": 1, "iguais": True}
+    x_ = O_.buscar(caso.normalizar(e_), o_)
+    assert x_["combinacoes"] == 9 and x_["passam"] and x_["opcoes"][0]["nomes"][0] == "econômica"
+    for q in x_["opcoes"]:
+        d_ = {**e_, "estaca": {**e_["estaca"], **q["estaca"]["estaca"]}}
+        r = calculo.calcular(caso.normalizar(d_))
+        assert r["ok"]
+        perto(q["estaca"]["Rd"], r["verif"]["Rd"])
+        perto(q["estaca"]["folgas"]["recalque"], 1 - r["recalque"]["servico"]["w"] / e_["w_adm"])
+        perto(q["estaca"]["volume"], r["geo"]["A_fuste"] * (d_["estaca"]["L"] + d_["estaca"]["v"]))
+    assert min(t["volume"] for t in x_["por_secao"]) >= x_["opcoes"][0]["estaca"]["volume"] - 1e-9
+    for ruim, trecho in (({}, "faixa"), ({"L_min": 9}, "máximo"), ({"L_min": 9, "L_max": 12}, "passo"), ({"L_min": 12, "L_max": 9, "L_passo": 1}, "menor"), ({"L_min": 9, "L_max": 90, "L_passo": .001}, "passo")):
+        try:
+            O_.buscar(caso.normalizar(e_), ruim)
+        except caso.ErroCaso as x:
+            assert trecho in str(x), x
+            feitos += 1
+        else:
+            raise AssertionError(ruim)
 print(f"{feitos} conferências certas")

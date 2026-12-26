@@ -25,6 +25,7 @@ function condicoes() {
   $$("[data-se]").forEach((l) => { l.hidden = !l.dataset.se.split(" ").includes(s); });
   $$("[data-v]").forEach((l) => { l.hidden = !l.dataset.v.split(" ").includes(v.tipo) || "xi" in l.dataset && v.xi_modo !== "informado"; });
   $$("[data-neg]").forEach((l) => { l.hidden = !caso.negativo.usar; });
+  Otimizador.condicoes();
   $("campo-K").hidden = caso.metodo !== "Schmertmann"; $("dica-metodo").textContent = DICAS[caso.metodo];
   $$("#secoes button").forEach((b) => b.classList.toggle("ativa", b.dataset.id === s));
   $("secao-nome").textContent = cat.secoes[s][1] + " (" + cat.secoes[s][0] + ")";
@@ -67,14 +68,14 @@ function mostrarCpts() {
   }));
 }
 function abrir(c) {
-  caso = structuredClone(c); caso.estaca ??= {}; caso.estaca.secao ??= "circular"; caso.carga ??= {}; caso.verificacao ??= { tipo: "FS" }; caso.negativo ??= { usar: false }; caso.cpts ??= [{ nome: "CPT1", dh: 0, pontos: "" }]; caso.camadas ??= [{ nome: "Camada 1", tipo: "areia" }];
+  caso = structuredClone(c); caso.estaca ??= {}; caso.estaca.secao ??= "circular"; caso.carga ??= {}; caso.verificacao ??= { tipo: "FS" }; caso.negativo ??= { usar: false }; caso.otimizador ??= {}; caso.otimizador.iguais ??= caso.estaca.a != null && caso.estaca.a === caso.estaca.b; caso.otimizador.alem_cpt ??= false; caso.cpts ??= [{ nome: "CPT1", dh: 0, pontos: "" }]; caso.camadas ??= [{ nome: "Camada 1", tipo: "areia" }];
   if (caso.verificacao.xi_modo == null) caso.verificacao.xi_modo = "padrao"; if (caso.cpt_antes == null) caso.cpt_antes = true; caso.verificacao.rigida = !!caso.verificacao.rigida;
   campos().forEach((e) => { const v = ler(caso, e.id.slice(2)); e.value = v == null ? "" : String(v); });
-  mostrarCamadas(); mostrarCpts(); condicoes(); mudou();
+  Otimizador.limpar(); mostrarCamadas(); mostrarCpts(); condicoes(); mudou();
 }
 const erro = (t) => { $("erro").hidden = !t; $("erro").textContent = t || ""; };
 let espera = null;
-function mudou() { clearTimeout(espera); espera = setTimeout(calcular, 120); }
+function mudou() { Otimizador.conferir(); clearTimeout(espera); espera = setTimeout(calcular, 120); }
 async function calcular() {
   const n = ++pedido;
   try {
@@ -130,6 +131,7 @@ async function acompanhar() {
   $("exemplo").innerHTML = exemplos.map((e, i) => `<option value="${i}">${esc(e.caso.nome)}</option>`).join(""); $("exemplo").onchange = (e) => abrir(exemplos[e.target.value].caso);
   $("salvar").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(caso, null, 1)], { type: "application/json" })); a.download = (caso.nome || "estaca") + ".json"; a.click(); };
   $("abrir").onclick = () => $("arquivo").click(); $("arquivo").onchange = async (e) => { try { abrir(JSON.parse(await e.target.files[0].text())); } catch (x) { erro("O arquivo não é um caso deste programa: " + x.message); } };
+  $("otimizar").onclick = Otimizador.buscar;
   $("so-memoria").onclick = () => rodar(false); $("com-geo5").onclick = () => rodar(true);
   abrir(exemplos[0].caso);
 })();

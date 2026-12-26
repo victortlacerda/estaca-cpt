@@ -16,7 +16,7 @@
 <section id="entrada">
   <nav id="abas">
     <button data-aba="estaca" class="ativa">Estaca</button><button data-aba="cpt">Ensaios CPT</button><button data-aba="solo">Solo e água</button>
-    <button data-aba="config">Configurações</button><button data-aba="calcular">Calcular</button>
+    <button data-aba="config">Configurações</button><button data-aba="otimizador">Otimizador</button><button data-aba="calcular">Calcular</button>
   </nav>
 
   <div class="aba" id="aba-estaca">
@@ -103,6 +103,29 @@
     </div>
   </div>
 
+  <div class="aba" id="aba-otimizador" hidden>
+    <h2>Otimizador <small>opcional</small></h2>
+    <p class="dica">Calcula todas as estacas das faixas abaixo com o cálculo manual e compara as que passam em tudo. A estaca do caso só muda se você clicar em “Usar esta estaca”.</p>
+    <div class="rolar"><table id="faixas"><thead><tr><th>Medida</th><th>mínimo</th><th>máximo</th><th>passo</th></tr></thead><tbody>
+        <tr data-med="d"><td>d: diâmetro (m)</td><td><input id="f_otimizador.d_min" type="number" step="any" aria-label="d: diâmetro (m): mínimo"></td><td><input id="f_otimizador.d_max" type="number" step="any" aria-label="d: diâmetro (m): máximo"></td><td><input id="f_otimizador.d_passo" type="number" step="any" aria-label="d: diâmetro (m): passo"></td></tr>
+        <tr data-med="a"><td>a: largura (m)</td><td><input id="f_otimizador.a_min" type="number" step="any" aria-label="a: largura (m): mínimo"></td><td><input id="f_otimizador.a_max" type="number" step="any" aria-label="a: largura (m): máximo"></td><td><input id="f_otimizador.a_passo" type="number" step="any" aria-label="a: largura (m): passo"></td></tr>
+        <tr data-med="b"><td>b: altura da seção (m)</td><td><input id="f_otimizador.b_min" type="number" step="any" aria-label="b: altura da seção (m): mínimo"></td><td><input id="f_otimizador.b_max" type="number" step="any" aria-label="b: altura da seção (m): máximo"></td><td><input id="f_otimizador.b_passo" type="number" step="any" aria-label="b: altura da seção (m): passo"></td></tr>
+        <tr data-med="db"><td>Diâmetro da base alargada (m)</td><td><input id="f_otimizador.db_min" type="number" step="any" aria-label="Diâmetro da base alargada (m): mínimo"></td><td><input id="f_otimizador.db_max" type="number" step="any" aria-label="Diâmetro da base alargada (m): máximo"></td><td><input id="f_otimizador.db_passo" type="number" step="any" aria-label="Diâmetro da base alargada (m): passo"></td></tr>
+        <tr data-med="ab"><td>Largura da base alargada (m)</td><td><input id="f_otimizador.ab_min" type="number" step="any" aria-label="Largura da base alargada (m): mínimo"></td><td><input id="f_otimizador.ab_max" type="number" step="any" aria-label="Largura da base alargada (m): máximo"></td><td><input id="f_otimizador.ab_passo" type="number" step="any" aria-label="Largura da base alargada (m): passo"></td></tr>
+        <tr data-med="bb"><td>Altura da seção da base alargada (m)</td><td><input id="f_otimizador.bb_min" type="number" step="any" aria-label="Altura da seção da base alargada (m): mínimo"></td><td><input id="f_otimizador.bb_max" type="number" step="any" aria-label="Altura da seção da base alargada (m): máximo"></td><td><input id="f_otimizador.bb_passo" type="number" step="any" aria-label="Altura da seção da base alargada (m): passo"></td></tr>
+        <tr data-med="L"><td>l: comprimento no solo (m)</td><td><input id="f_otimizador.L_min" type="number" step="any" aria-label="l: comprimento no solo (m): mínimo"></td><td><input id="f_otimizador.L_max" type="number" step="any" aria-label="l: comprimento no solo (m): máximo"></td><td><input id="f_otimizador.L_passo" type="number" step="any" aria-label="l: comprimento no solo (m): passo"></td></tr>
+    </tbody></table></div>
+    <p class="dica">Faixa vazia: a medida fica como na aba Estaca.</p>
+    <div class="campos">
+      <div class="campo" data-iguais><label for="f_otimizador.iguais">Seção quadrada (b = a)</label><select id="f_otimizador.iguais"><option value="false">não</option><option value="true">sim</option></select></div>
+      <div class="campo" data-concreto><label for="f_otimizador.tensao_adm">Tensão admissível no fuste (MPa)</label><input id="f_otimizador.tensao_adm" type="number" step="any"><span class="dica">Tensão média da carga de serviço na seção do fuste. Vazio: mostra a tensão sem verificar.</span></div>
+      <div class="campo"><label for="f_otimizador.alem_cpt">Ponta além do alcance dos ensaios</label><select id="f_otimizador.alem_cpt"><option value="false">descartar</option><option value="true">aceitar, repetindo a última leitura</option></select></div>
+    </div>
+    <p><button id="otimizar" class="principal">Comparar estacas</button> <span id="msg-otim" role="status"></span></p>
+    <p id="otim-velho" class="erro" hidden>O caso ou as faixas mudaram depois desta comparação. Compare de novo.</p>
+    <div id="otim"></div>
+  </div>
+
   <div class="aba" id="aba-calcular" hidden>
     <h2>Calcular</h2>
     <button id="so-memoria" class="principal">Cálculo manual e memória</button>
@@ -121,6 +144,6 @@
   <div class="vista"><div class="vista-topo"><b>Curva carga-recalque</b><span class="dica">passe o mouse para ler os valores</span></div><div id="curva"></div></div>
 </section>
 </main>
-<script src="cotas.js"></script><script src="vista3d.js"></script><script src="app.js"></script>
+<script src="cotas.js"></script><script src="vista3d.js"></script><script src="otimizador.js"></script><script src="app.js"></script>
 </body>
 </html>

@@ -24,6 +24,20 @@ O cálculo manual e a memória funcionam sem o GEO5. A conferência precisa do G
 * **Atrito negativo**, terreno acabado abaixo do terreno do ensaio, nível d'água e solo pré-adensado.
 * **Desenho editável**: as medidas são digitadas direto no corte; a vista 3D acompanha.
 * **GEO5 confere**: preenche o Pile CPT, lê o relatório e compara termo por termo.
+* **Otimizador** (aba própria, opcional): calcula as estacas das faixas de seção e comprimento informadas e compara a econômica, a
+  equilibrada e a conservadora, com volume, recalque e a folga de cada verificação. A estaca do caso só muda quando o usuário escolhe.
+
+### Como o otimizador escolhe
+
+Folga = 1 − solicitação ÷ limite. A folga da estaca é a da verificação mais apertada. Só entram estacas que passam em tudo.
+
+* Econômica: menor volume.
+* Conservadora: maior folga dentro das faixas.
+* Equilibrada: entre as estacas em que só se ganha folga com mais volume (a fronteira), a mais afastada da reta que liga a econômica à
+  conservadora, com os dois eixos entre 0 e 1. Dali em diante cada m³ a mais rende menos folga que a média.
+
+Estacas com a ponta além do alcance dos ensaios são descartadas, a menos que o usuário aceite. A resistência estrutural só entra se
+a tensão admissível no fuste for informada.
 
 ## Limites
 

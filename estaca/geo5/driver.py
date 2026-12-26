@@ -50,6 +50,22 @@ def _foco_paciente(self):
 
 
 HwndWrapper.set_focus = _foco_paciente
+_type_keys = HwndWrapper.type_keys
+
+
+def _teclas_pacientes(self, *a, **k):
+    """Com o PC lento o GEO5 fica sem responder. O pywinauto confere isso antes de digitar, então nada foi enviado e dá para repetir."""
+    t0 = time.time()
+    while True:
+        try:
+            return _type_keys(self, *a, **k)
+        except RuntimeError as e:
+            if "not responding" not in str(e) or time.time() - t0 > 90:
+                raise
+            time.sleep(2)
+
+
+HwndWrapper.type_keys = _teclas_pacientes
 
 
 class ErroGeo5(RuntimeError):
@@ -299,6 +315,8 @@ class Geo5:
         GEO5 (o usuário estava digitando em outra janela), a tecla se perde: fecha o que abriu (Esc) e tenta de novo."""
         from pywinauto.keyboard import send_keys
         for k in range(tentativas):
+            if k and abriu():                          # abriu atrasado, com o computador carregado
+                return True
             try:
                 self._teclas(seq)
             except ErroGeo5:

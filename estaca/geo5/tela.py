@@ -49,7 +49,7 @@ class Tela:
                 nome, painel = self.aberto()
                 if nome in nomes:
                     self.raiz = painel
-                    time.sleep(0.4)
+                    self.assentar()
                     return
         raise G.ErroGeo5(f"O quadro {nomes[0]} não abriu (aberto: {self.aberto()[0]})")
 
@@ -71,7 +71,7 @@ class Tela:
                 aberto, painel = self.aberto()
                 if aberto == nome:
                     self.raiz = painel
-                    time.sleep(0.4)
+                    self.assentar()
                     return
         raise G.ErroGeo5(f"O quadro {nome} não abriu (aberto: {self.aberto()[0]})")
 
@@ -83,6 +83,19 @@ class Tela:
                 quieto = time.time()
             if time.time() - t0 > limite:
                 raise G.ErroGeo5("A janela de progresso do GEO5 não fechou")
+            time.sleep(0.2)
+
+    def assentar(self, raiz=None, parado=0.8, limite=30):
+        """Espera o quadro parar de mudar: com o PC lento, os controles aparecem aos poucos depois de cada escolha."""
+        t0 = quieto = time.time()
+        antes = None
+        while time.time() - quieto < parado and time.time() - t0 < limite:
+            try:
+                agora = [(c.handle, c.is_enabled()) for c in (raiz or self.raiz).descendants() if c.is_visible()]
+            except InvalidWindowHandle:
+                agora = None
+            if agora is None or agora != antes:
+                antes, quieto = agora, time.time()
             time.sleep(0.2)
 
     # ---------------------------------------------------------------- controles
@@ -109,7 +122,11 @@ class Tela:
 
     def marcar(self, texto, ligado, raiz=None):
         """Caixa de marcar pelo texto: o estado sai da imagem (o controle do GEO5 não informa)."""
-        c = next((x for x in self.ctrl("TEnvCheckBox", raiz) if x.window_text().strip() == texto), None)
+        t0, c = time.time(), None
+        while c is None and time.time() - t0 < 20:
+            c = next((x for x in self.ctrl("TEnvCheckBox", raiz) if x.window_text().strip() == texto), None)
+            if c is None:
+                time.sleep(0.4)
         if c is None:
             raise G.ErroGeo5(f"Não achei a opção {texto}")
         for _ in range(3):
@@ -118,7 +135,8 @@ class Tela:
             c.set_focus()
             time.sleep(0.2)
             c.type_keys("{SPACE}", set_foreground=False)
-            time.sleep(0.8)
+            time.sleep(0.4)
+            self.assentar()
         raise G.ErroGeo5(f"A opção {texto} não mudou")
 
     def lista(self, d, item):
@@ -127,7 +145,7 @@ class Tela:
         for tecla in ["{HOME}"] + ["{DOWN}"] * item:
             d.type_keys(tecla, set_foreground=False)
             time.sleep(0.3)
-        time.sleep(0.4)
+        self.assentar(d.top_level_parent(), 0.6)
 
     def texto(self, campo, s):
         campo.click()

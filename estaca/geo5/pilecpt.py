@@ -44,7 +44,7 @@ def _abre(t, clicar, titulo):
         clicar()
         w = t.janela(25, titulo)                               # com o PC ocupado a janela demora; clicar de novo antes derruba o GEO5
         if w is not None:
-            time.sleep(0.5)
+            t.assentar(w)
             return w
         t.erro()
     raise G.ErroGeo5(f"A janela {titulo} não abriu")
@@ -56,7 +56,8 @@ def ajustes(t, c):
     t.ctrl("TEnvDataGrid", w)[0].click(coords=(120, 29))                      # primeira linha: Brasil
     time.sleep(0.4)
     t.botao("OK", w).click()
-    time.sleep(1.2)
+    _fechou(t, "Settings list")
+    t.assentar()
     t.erro()
     metodologia(t, c)
     t.marcar("Carry out soil classification", False)
@@ -84,7 +85,9 @@ def metodologia(t, c):
     w = _abre(t, lambda: t.botao("Edit").click(), "Edit current settings")
     ds = t.ctrl("TEnvDropDown", w)
     t.lista(ds[0], VERIF[v["tipo"]])
+    t.assentar(w)
     t.lista(t.ctrl("TEnvDropDown", w)[1], METODO[c["metodo"]])
+    t.assentar(w)
     val = {"FS": ("FS",), "LS": ("gama_s", "gama_b"), "EN": ("gama_b", "gama_s")}[v["tipo"]]
     cs = t.campos(w)
     if len(cs) != len(val) + 1:
@@ -93,7 +96,7 @@ def metodologia(t, c):
         t.digitar(campo, x)
     t.botao("OK", w).click()
     _fechou(t, "Edit current settings")
-    time.sleep(0.8)
+    t.assentar()
 
 
 def perfil(t, c):
@@ -136,23 +139,47 @@ def solos(t, c):
             time.sleep(0.3)
             t.digitar(esq("TEnvTextInputControl")[-1], k["alfa_s"], 3)
         t.botao("Add", w).click()
-        time.sleep(0.9)
+        time.sleep(0.5)
+        t.assentar(w)
         t.erro()
     t.botao("Cancel", w).click()
     _fechou(t, "Add new soils")
 
 
+def _na_frente(t, ctrl, x, y):
+    """O clique real vai para a janela que estiver no ponto: só segue quando ela é a do GEO5."""
+    import win32gui
+    r = ctrl.rectangle()
+    for _ in range(20):
+        if win32process.GetWindowThreadProcessId(win32gui.WindowFromPoint((r.left + x, r.top + y)))[1] == t.g.proc.pid:
+            return
+        time.sleep(0.5)
+        t.g.main.set_focus()
+    raise G.ErroGeo5("Outra janela está na frente do GEO5; o app parou antes de clicar nela")
+
+
 def atribuir(t, c):
     """Na lista de cada camada, o primeiro item é (not assigned) e os solos vêm na ordem em que entraram."""
+    from pywinauto.base_wrapper import ElementNotEnabled, ElementNotVisible
+    from pywinauto.controls.hwndwrapper import InvalidWindowHandle
     t.ir("Assign")
-    g = t.ctrl("TEnvDataGrid")[0]
-    g.set_focus()
     for i in range(len(c["camadas"])):
-        g.click_input(coords=(100, 28 + 19 * i))                                   # clique real: o clique por mensagem não muda de linha
-        time.sleep(0.4)
-        for k in ["%{DOWN}", "{HOME}"] + ["{DOWN}"] * (i + 1) + ["{ENTER}"]:
-            g.type_keys(k, set_foreground=True)
-            time.sleep(0.3)
+        for tentativa in range(4):                                                 # com o PC lento a tabela some por instantes ao ser redesenhada
+            try:
+                g = t.ctrl("TEnvDataGrid")[0]
+                g.set_focus()
+                _na_frente(t, g, 100, 28 + 19 * i)
+                g.click_input(coords=(100, 28 + 19 * i))                           # clique real: o clique por mensagem não muda de linha
+                time.sleep(0.4)
+                for k in ["%{DOWN}", "{HOME}"] + ["{DOWN}"] * (i + 1) + ["{ENTER}"]:
+                    g.type_keys(k, set_foreground=True)
+                    time.sleep(0.3)
+                break
+            except (ElementNotVisible, ElementNotEnabled, InvalidWindowHandle, IndexError):
+                if tentativa == 3:
+                    raise
+                t.assentar()
+        t.assentar()
         t.erro()
 
 
